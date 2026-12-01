@@ -8,7 +8,7 @@
     "predev": "node scripts/vendor-maplibre.mjs",
     "prebuild": "node scripts/vendor-maplibre.mjs",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
-    "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "build": "tsx scripts/one-time/council-2026-12-01.ts && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "worker": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/worker.ts",
     "db:migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate && tsx scripts/sql-migrate.ts",
