@@ -4,6 +4,7 @@
   "description": "City of Orange Township unified public platform (public site + editorial CMS). Prototype — not the official City website.",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.34.9",
   "scripts": {
     "predev": "node scripts/vendor-maplibre.mjs",
     "prebuild": "node scripts/vendor-maplibre.mjs",
