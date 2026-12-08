@@ -1620,6 +1620,23 @@ export interface ServiceRequest {
    * Language for updates to the resident.
    */
   language?: ('en' | 'es' | 'ht') | null;
+  /**
+   * The email prepared for the resident to send from their own account. The site does not send it.
+   */
+  residentEmail?: {
+    to?: string | null;
+    cc?: string | null;
+    subject?: string | null;
+    body?: string | null;
+    /**
+     * How the resident last opened the email. Opening is not sending.
+     */
+    openedVia?: ('mail_app' | 'gmail' | 'outlook' | 'copied') | null;
+    /**
+     * When the resident said they sent it (not verified).
+     */
+    reportedSentAt?: string | null;
+  };
   status?: ('received' | 'routed' | 'in_progress' | 'resolved' | 'closed') | null;
   /**
    * Public update, e.g. "Crew scheduled for Tuesday." Shown on the public request page and the resident's lookup, and recorded in the history. Never include personal details.
@@ -2730,6 +2747,16 @@ export interface ServiceRequestsSelect<T extends boolean = true> {
   notifyEmail?: T;
   notifySms?: T;
   language?: T;
+  residentEmail?:
+    | T
+    | {
+        to?: T;
+        cc?: T;
+        subject?: T;
+        body?: T;
+        openedVia?: T;
+        reportedSentAt?: T;
+      };
   status?: T;
   statusNote?: T;
   history?:

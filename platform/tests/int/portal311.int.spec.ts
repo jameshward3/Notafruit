@@ -1,11 +1,10 @@
-import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Payload } from 'payload'
-import { deliverOutbox } from '@/jobs/tasks'
 import { analytics } from '@/lib/analytics311'
 import { createConcern } from '@/lib/concerns'
-import { processPhotos } from '@/lib/concernPhotos'
+import { processPhotos, verifyPhotoToken } from '@/lib/concernPhotos'
+import { recordResidentEmail } from '@/lib/residentNotify'
 import { publicRequest, publicRequests, requestByReference, requestsByPhone } from '@/lib/requests311'
 import { payloadForTests } from '../helpers'
 
@@ -31,8 +30,8 @@ describe('311 portal', () => {
     const { doc } = await file()
     expect(doc.publicLocation).toBe('300 block of Fairview Avenue')
     expect(doc.contactPhoneDigits).toBe(PHONE.replace(/\D/g, ''))
-    expect(doc.history.map((h: any) => h.status)).toEqual(['received', 'routed'])
-    expect(doc.history[1].note).toBe('Sent to Code Enforcement Division.')
+    expect(doc.history.map((h: any) => h.status)).toEqual(['received'])
+    expect(doc.history[0].note).toBe('Email to Code Enforcement Division prepared for the resident to send.')
   })
 
   it('records every status change with its public note, and stamps/clears the close date', async () => {
@@ -44,7 +43,7 @@ describe('311 portal', () => {
     d = await step({ status: 'resolved', statusNote: 'Owner cited; lot cleared.' })
     expect(d.closedAt).toBeTruthy()
     d = await step({ internalNotes: 'unrelated edit' })
-    expect(d.history).toHaveLength(4) // an edit without a status change or new note adds nothing
+    expect(d.history).toHaveLength(3) // an edit without a status change or new note adds nothing
     d = await step({ status: 'in_progress', statusNote: 'Reopened: fence still down.' })
     expect(d.closedAt).toBeFalsy()
   })
@@ -69,7 +68,7 @@ describe('311 portal', () => {
     expect(JSON.stringify(full)).not.toContain('pat@example.test')
   })
 
-  it('re-encodes photos without GPS metadata and attaches them to the routed email', async () => {
+  it('re-encodes photos without GPS metadata and links them in the resident\'s email', async () => {
     const withGps = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: '#996633' } })
       .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '40/1 46/1 0/1' } }).jpeg().toBuffer()
     expect((await sharp(withGps).metadata()).exif).toBeTruthy()
@@ -84,11 +83,36 @@ describe('311 portal', () => {
 
     const r = await createConcern(payload, { category: 'property', description: 'Photo test for attachments', locationText: 'Main St & Day St' }, p.photos)
     if (!r.ok) throw new Error('expected ok')
-    expect(await deliverOutbox(payload, 1, r.dedupeKey)).toMatchObject({ sent: 1 })
-    const captured = (await readFile('test-results/mail/outbox.jsonl', 'utf8')).trim().split('\n').map((l) => JSON.parse(l))
-    const mail = captured.find((m) => m.subject.includes(r.reference))
-    expect(mail.attachments).toEqual([{ filename: 'photo-1.jpg', contentType: 'image/jpeg', size: p.photos[0].bytes.length }])
-    expect(mail.text).toContain('Photos: 1 attached.')
+    // The resident's email links each photo with a signed URL; a forged or wrong-photo token does not verify.
+    expect(r.photoUrls).toHaveLength(1)
+    expect(r.email.body).toContain(r.photoUrls[0])
+    const u = new URL(r.photoUrls[0]), id = Number(u.pathname.split('/').pop())
+    expect(verifyPhotoToken(id, u.searchParams.get('t')!)).toBe(true)
+    expect(verifyPhotoToken(id + 1, u.searchParams.get('t')!)).toBe(false)
+    expect(verifyPhotoToken(id, 'forged')).toBe(false)
+  })
+
+  it('records what the resident did with the email; "I sent it" moves the request to Sent to department', async () => {
+    const { r, doc } = await file()
+    await recordResidentEmail(payload, r.reference, 'mail_app')
+    await recordResidentEmail(payload, r.reference, 'sent')
+    await recordResidentEmail(payload, r.reference, 'sent') // twice is harmless
+    const d = await payload.findByID({ collection: 'service-requests', id: doc.id, overrideAccess: true }) as any
+    expect(d.status).toBe('routed')
+    expect(d.residentEmail).toMatchObject({ openedVia: 'mail_app', reportedSentAt: expect.any(String) })
+    expect(d.history.map((h: any) => h.status)).toEqual(['received', 'routed'])
+    expect(d.history[1].note).toBe('The resident reported emailing Code Enforcement Division from their own email.')
+    expect(d.statusNote ?? '').toBe('') // not shown as a public City update
+  })
+
+  it('a map pin sets the exact (private) point, goes in the email, and is rejected outside Orange', async () => {
+    const r = await createConcern(payload, { category: 'pothole', description: 'Pothole at the exact pin', locationText: 'Near the park entrance', pinLng: '-74.2321', pinLat: '40.7712' })
+    if (!r.ok) throw new Error(JSON.stringify(r.errors))
+    const [d] = (await payload.find({ collection: 'service-requests', where: { reference: { equals: r.reference } }, overrideAccess: true })).docs as any[]
+    expect([d.lng, d.lat]).toEqual([-74.2321, 40.7712])
+    expect(r.email.body).toContain('mlat=40.771200&mlon=-74.232100')
+    const far = await createConcern(payload, { category: 'pothole', description: 'Pothole somewhere far away', locationText: 'Newark', pinLng: '-74.17', pinLat: '40.73' })
+    expect(far.ok).toBe(false)
   })
 
   it('analytics aggregate by category, ward and department', async () => {

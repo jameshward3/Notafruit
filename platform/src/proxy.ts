@@ -10,6 +10,8 @@ export async function proxy(req: NextRequest) {
   if (!gateEnabled()) return NextResponse.next()
   const { pathname, search } = req.nextUrl
   if (pathname === GATE_PATH || pathname.startsWith(`${GATE_PATH}/`)) return NextResponse.next()
+  // Signed photo links in residents' emails must open for City recipients; the route itself checks the signature.
+  if (/^\/311\/photos\/\d+$/.test(pathname) && req.nextUrl.searchParams.has('t')) return NextResponse.next()
   const cookie = req.cookies.get(GATE_COOKIE)?.value ?? ''
   if (cookie && safeEqual(cookie, await gateToken())) return NextResponse.next()
   // Pages go to the password page; API and asset requests get a plain 401.

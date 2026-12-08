@@ -36,14 +36,14 @@ describe('resident status updates', () => {
   it('sends nothing to residents who did not opt in', async () => {
     const { r, doc } = await file({})
     await setStatus(doc.id, { status: 'in_progress' })
-    expect((await outbox(r.reference)).map((m) => m.dedupeKey)).toEqual([`concern:${r.reference}`])
+    expect((await outbox(r.reference)).map((m) => m.dedupeKey)).toEqual([])
   })
 
   it('sends a receipt and each status change by email and text, in the resident\'s language', async () => {
     const { r, doc, email } = await file({ notifyEmail: 'on', notifySms: 'on', language: 'es' })
     expect(doc).toMatchObject({ notifyEmail: true, notifySms: true, language: 'es' })
-    // The submission sends the department email and both receipts.
-    expect(await deliverOutbox(payload, 3, r.dedupeKey)).toMatchObject({ sent: 3 })
+    // The submission sends both receipts (the department email is sent by the resident).
+    expect(await deliverOutbox(payload, 3, r.dedupeKey)).toMatchObject({ sent: 2 })
     const receipt = (await lines('outbox.jsonl')).find((m) => m.to === email)
     expect(receipt.subject).toBe(`Recibimos su solicitud de Orange 311 ${r.reference}`)
     expect(receipt.text).toContain('Bache o superficie de la calle')
@@ -51,8 +51,8 @@ describe('resident status updates', () => {
 
     await setStatus(doc.id, { status: 'resolved', statusNote: 'Crew filled the pothole.' })
     const keys = (await outbox(r.reference)).map((m) => [m.dedupeKey, m.channel, m.status])
-    expect(keys).toContainEqual([`concern:${r.reference}:resident:h3:email`, 'email', 'sent'])
-    expect(keys).toContainEqual([`concern:${r.reference}:resident:h3:sms`, 'sms', 'sent'])
+    expect(keys).toContainEqual([`concern:${r.reference}:resident:h2:email`, 'email', 'sent'])
+    expect(keys).toContainEqual([`concern:${r.reference}:resident:h2:sms`, 'sms', 'sent'])
     const sms = (await lines('sms.jsonl')).filter((m) => m.text.includes(r.reference))
     expect(sms.map((m) => m.to)).toEqual(['+19735550142', '+19735550142'])
     expect(sms[1].text).toBe(`Orange 311: la solicitud ${r.reference} (Bache o superficie de la calle) ahora está Resuelta. Crew filled the pothole. Detalles: http://localhost:3000/311?ref=${r.reference}#lookup Responda STOP para cancelar.`)
@@ -61,7 +61,7 @@ describe('resident status updates', () => {
 
     // An edit that is not a status change or a new note sends nothing more.
     await setStatus(doc.id, { internalNotes: 'checked' })
-    expect((await outbox(r.reference)).length).toBe(5)
+    expect((await outbox(r.reference)).length).toBe(4)
   })
 
   it('the signed stop link turns updates off and suppresses anything still queued', async () => {
@@ -71,7 +71,7 @@ describe('resident status updates', () => {
     expect(verifyStopToken('OR-20261208-ZZZZZZ', new URL(stopUrl(r.reference)).searchParams.get('t')!)).toBe(false)
     await stopUpdates(payload, r.reference)
     // The receipt queued at submission was never sent; it is now suppressed rather than delivered.
-    expect(await deliverOutbox(payload, 3, r.dedupeKey)).toMatchObject({ sent: 1, suppressed: 1 })
+    expect(await deliverOutbox(payload, 3, r.dedupeKey)).toMatchObject({ sent: 0, suppressed: 1 })
     await setStatus(doc.id, { status: 'in_progress' })
     expect((await outbox(r.reference)).filter((m) => m.dedupeKey.includes(':h'))).toHaveLength(0)
   })

@@ -2,6 +2,8 @@
 import Link from 'next/link'
 import { useActionState, useState } from 'react'
 import { concernAction, type FormState } from '@/actions/public'
+import { ConcernEmail } from './ConcernEmail'
+import { LocationPicker } from './LocationPicker'
 import { CONCERN_CATEGORIES, WARDS } from '@/lib/concernCategories'
 import { fmt } from '@/lib/strings'
 import { cat311, type Strings311 } from '@/lib/strings311'
@@ -37,11 +39,15 @@ export function ConcernForm({ defaultCategory = 'pothole', s, locale, wardLabels
   const v = (f: string) => (state.status === 'error' ? state.values?.[f] : undefined)
   const err = (f: string) => (state.status === 'error' ? state.errors?.find((e) => e.field === f)?.message : undefined)
   if (state.status === 'ok') return (
-    <div className="alert alert--success" role="status" tabIndex={-1}>
-      <div><strong>{fmt(s.receivedRef, { ref: state.reference ?? '' })}</strong><p>{state.message}</p>
-        {!!state.routedTo?.length && <ul>{state.routedTo.map((r) => <li key={r}>{r}</li>)}</ul>}
-        {state.updates && <p>{s.updatesOn}</p>}
-        <p>{s.keepRefPre}<Link href={`/311?ref=${state.reference}#lookup`}>{s.keepRefLink}</Link>{s.keepRefPost}</p></div>
+    <div>
+      <div className="alert alert--success" role="status" tabIndex={-1}>
+        <div><strong>{fmt(s.receivedRef, { ref: state.reference ?? '' })}</strong><p>{state.message}</p>
+          {!!state.routedTo?.length && <ul>{state.routedTo.map((r) => <li key={r}>{r}</li>)}</ul>}
+          {state.updates && <p>{s.updatesOn}</p>}
+          <p>{s.keepRefPre}<Link href={`/311?ref=${state.reference}#lookup`}>{s.keepRefLink}</Link>{s.keepRefPost}</p></div>
+      </div>
+      {state.email && state.email.to.length > 0 && state.reference && state.token &&
+        <ConcernEmail email={state.email} photoUrls={state.photoUrls ?? []} reference={state.reference} token={state.token} s={s} />}
     </div>
   )
   const f = (name: string, label: string, hint?: string, type = 'text', required = false) => (
@@ -59,7 +65,8 @@ export function ConcernForm({ defaultCategory = 'pothole', s, locale, wardLabels
         <legend className="label">{s.whatProblem}</legend>
         {CONCERN_CATEGORIES.map(({ value: val }) => <label key={val} style={{ fontWeight: 400, display: 'flex', gap: 8, alignItems: 'center', minHeight: 44 }}><input type="radio" name="category" value={val} required defaultChecked={(v('category') ?? defaultCategory) === val} /> {cat311(s, val)}</label>)}
       </fieldset>
-      {f('locationText', s.whereIs, s.whereHint, 'text', true)}
+      <LocationPicker s={s} defaultValue={v('locationText')} error={err('locationText')}
+        defaultPin={v('pinLng') && v('pinLat') ? { lng: Number(v('pinLng')), lat: Number(v('pinLat')) } : null} />
       <div className="field">
         <label htmlFor="ward">{s.whichWard} {s.optional}<span className="hint">{s.wardHint}</span></label>
         <select id="ward" name="ward" defaultValue={v('ward') ?? 'unsure'}>

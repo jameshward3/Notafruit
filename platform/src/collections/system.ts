@@ -173,20 +173,22 @@ export const ServiceRequests: CollectionConfig = {
   admin: { group: 'Resident requests', useAsTitle: 'reference', defaultColumns: ['reference', 'category', 'ward', 'status', 'createdAt'] },
   hooks: {
     // Every status change (and every public update note) is recorded in the request's history.
-    beforeChange: [({ data, originalDoc, operation }) => {
+    beforeChange: [({ data, originalDoc, operation, context }) => {
       if (operation !== 'update' || !originalDoc) return data
       const status = data.status ?? originalDoc.status
       const note = (data.statusNote ?? '').trim()
       if (status !== originalDoc.status || (note && note !== (originalDoc.statusNote ?? '').trim())) {
-        data.history = [...(originalDoc.history ?? []).map(({ id: _id, ...h }: any) => h), { status, at: new Date().toISOString(), note: note || undefined }]
+        // A resident's own action (e.g. "I sent the email") is recorded with its own note, not the public update note.
+        const entryNote = typeof context.historyNote === 'string' ? context.historyNote : note || undefined
+        data.history = [...(originalDoc.history ?? []).map(({ id: _id, ...h }: any) => h), { status, at: new Date().toISOString(), note: entryNote }]
       }
       const open = OPEN_STATUSES.includes(status)
       data.closedAt = open ? null : (originalDoc.closedAt ?? new Date().toISOString())
       return data
     }],
     // Residents who opted in get an email and/or text about each status change, in the language they used.
-    afterChange: [async ({ doc, previousDoc, operation, req }) => {
-      if (operation !== 'update' || (doc.history?.length ?? 0) <= (previousDoc?.history?.length ?? 0)) return doc
+    afterChange: [async ({ doc, previousDoc, operation, req, context }) => {
+      if (operation !== 'update' || context.residentAction || (doc.history?.length ?? 0) <= (previousDoc?.history?.length ?? 0)) return doc
       const { notifyStatusChange } = await import('../lib/residentNotify')
       await notifyStatusChange(req.payload, doc)
       return doc
@@ -212,6 +214,15 @@ export const ServiceRequests: CollectionConfig = {
     { name: 'language', type: 'select', defaultValue: 'en', admin: { position: 'sidebar', description: 'Language for updates to the resident.' },
       options: [{ label: 'English', value: 'en' }, { label: 'Español', value: 'es' }, { label: 'Kreyòl ayisyen', value: 'ht' }] },
     { name: 'photos', type: 'ui', admin: { components: { Field: '/components/admin/ConcernPhotos#ConcernPhotos' } } },
+    { name: 'residentEmail', type: 'group', admin: { description: 'The email prepared for the resident to send from their own account. The site does not send it.' }, fields: [
+      { name: 'to', type: 'text', admin: { readOnly: true } },
+      { name: 'cc', type: 'text', admin: { readOnly: true } },
+      { name: 'subject', type: 'text', admin: { readOnly: true } },
+      { name: 'body', type: 'textarea', admin: { readOnly: true } },
+      { name: 'openedVia', type: 'select', admin: { readOnly: true, description: 'How the resident last opened the email. Opening is not sending.' },
+        options: [{ label: 'Mail app', value: 'mail_app' }, { label: 'Gmail', value: 'gmail' }, { label: 'Outlook', value: 'outlook' }, { label: 'Copied', value: 'copied' }] },
+      { name: 'reportedSentAt', type: 'date', admin: { readOnly: true, description: 'When the resident said they sent it (not verified).' } },
+    ] },
     { name: 'status', type: 'select', defaultValue: 'received', index: true, options: REQUEST_STATUSES.map((s) => ({ label: s.label, value: s.value })) },
     { name: 'statusNote', type: 'textarea', admin: { description: 'Public update, e.g. "Crew scheduled for Tuesday." Shown on the public request page and the resident\'s lookup, and recorded in the history. Never include personal details.' } },
     { name: 'history', type: 'array', admin: { readOnly: true, description: 'Recorded automatically on every status change.' }, fields: [

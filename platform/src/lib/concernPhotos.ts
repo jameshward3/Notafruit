@@ -2,6 +2,7 @@
  * Resident concern photos: validated, re-encoded as JPEG (max 1600 px, EXIF orientation applied,
  * all metadata including GPS removed) and stored privately in civic.concern_photos.
  */
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Payload } from 'payload'
 import sharp from 'sharp'
 import { q } from './db'
@@ -48,3 +49,11 @@ export const photoById = async (payload: Payload, id: number) =>
 export const photosForEmail = async (payload: Payload, ids: number[]) =>
   (await q<{ id: number; bytes: Buffer }>(payload, 'SELECT id, bytes FROM civic.concern_photos WHERE id = ANY($1::int[]) ORDER BY id', [ids]))
     .map((r, i) => ({ filename: `photo-${i + 1}.jpg`, content: r.bytes, contentType: 'image/jpeg' }))
+
+/** Signed photo link, put in the email the resident sends so its recipients can see the photos. */
+export const photoToken = (id: number) => createHmac('sha256', process.env.PAYLOAD_SECRET ?? '').update(`concern-photo:${id}`).digest('base64url')
+export const verifyPhotoToken = (id: number, token: string) => {
+  const a = Buffer.from(photoToken(id)), b = Buffer.from(token ?? '')
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+export const photoUrl = (id: number) => `${process.env.PUBLIC_SITE_URL ?? 'http://localhost:3000'}/311/photos/${id}?t=${photoToken(id)}`

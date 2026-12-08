@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Notice, PageBand } from '@/components/ui'
 import { getLocale } from '@/lib/i18n'
@@ -23,7 +24,7 @@ export default async function StopUpdates({ searchParams }: { searchParams: Prom
   const s = t311(await getLocale())
   return (<><PageBand eyebrow="Orange 311" title={s.updates} /><div className="container section">
     {done ? <Notice title={s.stopTitle}>{fmt(s.stopBody, { ref })}</Notice>
-      : !verifyStopToken(ref, t) ? <Notice tone="warning" title={s.stopBad}>{s.checkStatusLink}: <a href="/311#lookup">/311</a></Notice>
+      : !verifyStopToken(ref, t) ? <Notice tone="warning" title={s.stopBad}>{s.checkStatusLink}: <Link href="/311#lookup">/311</Link></Notice>
       : <form action={stop}><input type="hidden" name="ref" value={ref} /><input type="hidden" name="t" value={t} />
           <button className="btn" type="submit">{fmt(s.stopButton, { ref })}</button></form>}
   </div></>)

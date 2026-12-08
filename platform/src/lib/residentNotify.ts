@@ -18,6 +18,31 @@ export const verifyStopToken = (reference: string, token: string) => {
   const a = Buffer.from(stopToken(reference)), b = Buffer.from(token ?? '')
   return a.length === b.length && timingSafeEqual(a, b)
 }
+/** Lets the browser that filed a request record what the resident did with its prepared email. */
+export const emailToken = (reference: string) =>
+  createHmac('sha256', process.env.PAYLOAD_SECRET ?? '').update(`resident-email:${reference}`).digest('base64url')
+export const verifyEmailToken = (reference: string, token: string) => {
+  const a = Buffer.from(emailToken(reference)), b = Buffer.from(token ?? '')
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+/** Records that the resident opened (or copied) the prepared email, or says they sent it. */
+export async function recordResidentEmail(payload: Payload, reference: string, event: 'mail_app' | 'gmail' | 'outlook' | 'copied' | 'sent') {
+  const found = await payload.find({ collection: 'service-requests', where: { reference: { equals: reference } }, limit: 1, depth: 1, overrideAccess: true })
+  const doc = found.docs[0] as any
+  if (!doc) return false
+  if (event !== 'sent') {
+    await payload.update({ collection: 'service-requests', id: doc.id, overrideAccess: true, context: { residentAction: true }, data: { residentEmail: { ...doc.residentEmail, openedVia: event } } })
+    return true
+  }
+  if (doc.residentEmail?.reportedSentAt) return true
+  const to = doc.department?.name ?? doc.residentEmail?.to ?? 'the City'
+  await payload.update({ collection: 'service-requests', id: doc.id, overrideAccess: true,
+    context: { residentAction: true, historyNote: `The resident reported emailing ${to} from their own email.` },
+    data: { residentEmail: { ...doc.residentEmail, reportedSentAt: new Date().toISOString() }, ...(doc.status === 'received' ? { status: 'routed' } : {}) } })
+  return true
+}
+
 export const stopUrl = (reference: string) => `${site()}/311/stop-updates?ref=${encodeURIComponent(reference)}&t=${stopToken(reference)}`
 export const statusUrl = (reference: string) => `${site()}/311?ref=${encodeURIComponent(reference)}#lookup`
 

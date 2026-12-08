@@ -10,6 +10,7 @@ import * as migration_20261119_081047_budget_line_section from './20261119_08104
 import * as migration_20261208_004827_concern_routing from './20261208_004827_concern_routing';
 import * as migration_20261208_012940_portal_311 from './20261208_012940_portal_311';
 import * as migration_20261208_020116_resident_updates from './20261208_020116_resident_updates';
+import * as migration_20261208_023327_resident_sent_email from './20261208_023327_resident_sent_email';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261208_020116_resident_updates.up,
     down: migration_20261208_020116_resident_updates.down,
-    name: '20261208_020116_resident_updates'
+    name: '20261208_020116_resident_updates',
+  },
+  {
+    up: migration_20261208_023327_resident_sent_email.up,
+    down: migration_20261208_023327_resident_sent_email.down,
+    name: '20261208_023327_resident_sent_email'
   },
 ];

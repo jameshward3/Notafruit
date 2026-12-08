@@ -5,7 +5,7 @@ import { exactAddress } from './address'
 import { CONCERN_CATEGORIES, isWard, wardName, WARDS, type ConcernCategory, type Ward } from './concernCategories'
 import { geocode } from './geocode'
 import { lookupWard } from './gis'
-import { savePhotos, type Photo } from './concernPhotos'
+import { photoUrl, savePhotos, type Photo } from './concernPhotos'
 import { enqueueReceipt } from './residentNotify'
 
 const CATEGORY_VALUES = CONCERN_CATEGORIES.map((c) => c.value) as [ConcernCategory, ...ConcernCategory[]]
@@ -18,6 +18,9 @@ export const ConcernInput = z.object({
   contactName: z.string().trim().max(120).optional().or(z.literal('')),
   contactEmail: z.email('Enter a valid email or leave it blank.').max(200).optional().or(z.literal('')),
   contactPhone: z.string().trim().max(40).optional().or(z.literal('')),
+  // Exact spot from the map pin (optional). Roughly the City of Orange Township and its edges.
+  pinLng: z.coerce.number().min(-74.28).max(-74.19).optional().or(z.literal('')),
+  pinLat: z.coerce.number().min(40.74).max(40.80).optional().or(z.literal('')),
   notifyEmail: z.literal('on').optional(),
   notifySms: z.literal('on').optional(),
   language: z.enum(['en', 'es', 'ht']).optional().catch('en'),
@@ -37,8 +40,8 @@ export function newReference(now = new Date()) {
 type Point = { lng: number; lat: number; label: string }
 
 /** Ward of the reported location: address lookup first, else the resident's choice, else null. */
-async function wardFor(payload: Payload, location: string, chosen: unknown): Promise<{ ward: Ward | null; how: string; pt: Point | null }> {
-  let pt: Point | null = await exactAddress(payload, location)
+async function wardFor(payload: Payload, location: string, chosen: unknown, pin?: Point | null): Promise<{ ward: Ward | null; how: string; pt: Point | null }> {
+  let pt: Point | null = pin ?? await exactAddress(payload, location)
   if (!pt) {
     const g = await geocode(location)
     if (g.status === 'ok' && !g.illustrative) pt = { lng: g.lng, lat: g.lat, label: g.matched }
@@ -105,62 +108,69 @@ export async function routeConcern(payload: Payload, category: ConcernCategory, 
   return { department: dept as { id: number; name: string } | undefined, to, cc, wardMember, atLarge }
 }
 
-/** Persists a private request (and its photos), queues the routed email, and returns its real reference number. */
+/**
+ * Persists a private request (and its photos) and prepares the email the resident sends from their
+ * own email account: addressed to the responsible department, copying the ward and at-large council
+ * members. The site does not send it; the prepared email is kept on the request for staff review.
+ */
 export async function createConcern(payload: Payload, raw: unknown, photos: Photo[] = []) {
   const parsed = ConcernInput.safeParse(raw)
   if (!parsed.success) return { ok: false as const, errors: parsed.error.issues.map((i) => ({ field: String(i.path[0] ?? ''), message: i.message })) }
-  const { website: _hp, ward: chosenWard, notifyEmail, notifySms, language, ...data } = parsed.data
-  const { ward, how, pt } = await wardFor(payload, data.locationText, chosenWard)
+  const { website: _hp, ward: chosenWard, notifyEmail, notifySms, language, pinLng, pinLat, ...data } = parsed.data
+  const pin = typeof pinLng === 'number' && typeof pinLat === 'number' ? { lng: pinLng, lat: pinLat, label: data.locationText } : null
+  const { ward, pt } = await wardFor(payload, data.locationText, chosenWard, pin)
   const route = await routeConcern(payload, data.category, ward)
   const reference = newReference()
-  const status = route.to ? ('routed' as const) : ('received' as const)
   const now = new Date().toISOString()
   const notify = { notifyEmail: !!notifyEmail, notifySms: !!notifySms, language: language ?? 'en' }
+  const photoIds = await savePhotos(payload, reference, photos)
+  const email = residentEmail({ ...data, reference, ward, pin, photoUrls: photoIds.map(photoUrl) }, route)
+  const addressee = route.department?.name ?? route.to?.office
   await payload.create({
     collection: 'service-requests', overrideAccess: true,
     data: { ...data, ...notify, contactEmail: data.contactEmail || undefined, contactPhoneDigits: phoneDigits(data.contactPhone) || undefined,
-      reference, ward: ward ?? undefined, department: route.department?.id, status,
+      reference, ward: ward ?? undefined, department: route.department?.id, status: 'received',
       publicLocation: blockLabel(data.locationText) ?? (pt ? blockLabel(pt.label) : null) ?? undefined, lng: pt?.lng, lat: pt?.lat,
-      history: [{ status: 'received' as const, at: now }, ...(status === 'routed' ? [{ status, at: now, note: route.department ? `Sent to ${route.department.name}.` : undefined }] : [])] },
+      residentEmail: { to: email.to.join(', '), cc: email.cc.join(', '), subject: email.subject, body: email.body },
+      history: [{ status: 'received' as const, at: now, note: addressee ? `Email to ${addressee} prepared for the resident to send.` : undefined }] },
   })
-  const photoIds = await savePhotos(payload, reference, photos)
-  const [first, ...rest] = route.to ? [route.to, ...route.cc] : route.cc
-  if (first) await payload.create({ collection: 'outbox', overrideAccess: true, data: {
-    dedupeKey: `concern:${reference}`, to: first.email, cc: rest.map((p) => p.email).join(', ') || undefined, status: 'pending', attempts: 0,
-    attachments: photoIds.length ? photoIds : undefined,
-    ...concernEmail({ ...data, reference, ward, how, photos: photoIds.length }, route),
-  } })
-  await enqueueReceipt(payload, { ...data, ...notify, reference, status }, route.to ? route.department?.name : undefined)
-  return { ok: true as const, reference, dedupeKey: `concern:${reference}`, emailed: !!first, ward, route, routedTo: routedSummary(route, ward) }
+  await enqueueReceipt(payload, { ...data, ...notify, reference, status: 'received' }, addressee)
+  return { ok: true as const, reference, dedupeKey: `concern:${reference}`, email, photoUrls: photoIds.map(photoUrl), ward, route, routedTo: routedSummary(route, ward) }
 }
 
-function concernEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward'> & { reference: string; ward: Ward | null; how: string; photos: number }, route: ConcernRoute) {
+export type ResidentEmail = { to: string[]; cc: string[]; subject: string; body: string }
+
+/** The email as the resident sends it, in their own words, from their own account (English, for City staff). */
+export function residentEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward' | 'pinLng' | 'pinLat'> & { reference: string; ward: Ward | null; pin?: Point | null; photoUrls: string[] }, route: ConcernRoute): ResidentEmail {
   const label = CONCERN_CATEGORIES.find((x) => x.value === c.category)!.label
-  const who = (p: Person) => `${p.name}, ${p.office} <${p.email}>`
   const site = process.env.PUBLIC_SITE_URL ?? 'http://localhost:3000'
+  const greeting = route.to ? `Dear ${route.department?.name ?? route.to.name},` : 'Hello,'
   return {
+    to: route.to ? [route.to.email] : [],
+    cc: route.cc.map((p) => p.email),
     subject: `Resident concern ${c.reference}: ${label} — ${c.locationText.slice(0, 80)}`,
-    text: [
-      'A resident submitted a non-emergency concern.',
+    body: [
+      greeting,
+      '',
+      'I am writing to report a non-emergency problem in Orange.',
       '',
       `Reference: ${c.reference}`,
-      `Category: ${label}`,
+      `Problem: ${label}`,
       `Location: ${c.locationText}`,
-      `Ward: ${c.ward ? wardName(c.ward) : 'Unknown'} (${c.how})`,
-      `Department: ${route.to ? who(route.to) : 'No department email on file'}`,
-      ...(route.cc.length ? ['Copied:', ...route.cc.map((p) => `  ${who(p)}`)] : []),
+      ...(c.pin ? [`Map pin: https://www.openstreetmap.org/?mlat=${c.pin.lat.toFixed(6)}&mlon=${c.pin.lng.toFixed(6)}#map=19/${c.pin.lat.toFixed(6)}/${c.pin.lng.toFixed(6)} (${c.pin.lat.toFixed(6)}, ${c.pin.lng.toFixed(6)})`] : []),
+      ...(c.ward ? [`Ward: ${wardName(c.ward)}`] : []),
       '',
-      'Description:',
       c.description,
-      ...(c.photos ? ['', `Photos: ${c.photos} attached.`] : []),
+      ...(c.photoUrls.length ? ['', `Photos (${c.photoUrls.length}):`, ...c.photoUrls] : []),
       '',
-      'Resident contact (optional, provided by the resident):',
-      `  Name: ${c.contactName || 'not provided'}`,
-      `  Email: ${c.contactEmail || 'not provided'}`,
-      `  Phone: ${c.contactPhone || 'not provided'}`,
+      ...(route.cc.length ? [route.wardMember.length && route.atLarge.length ? 'I am copying my ward council member and the at-large council members.'
+        : route.wardMember.length ? 'I am copying my ward council member.' : 'I am copying the at-large council members.', ''] : []),
+      'Thank you,',
+      c.contactName || 'A resident of Orange',
+      ...(c.contactPhone ? [c.contactPhone] : []),
       '',
       '—',
-      `Submitted through the resident concern form at ${site}/report-a-concern.`,
+      `Logged with Orange 311 (${site}/311) as ${c.reference}.`,
     ].join('\n'),
   }
 }

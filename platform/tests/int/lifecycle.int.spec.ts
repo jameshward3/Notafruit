@@ -121,7 +121,7 @@ describe('concern intake', () => {
     expect((await search(payload, 'pothole eastbound')).hits).toHaveLength(0)
   })
 
-  it('emails the department, cc-ing the ward council member and every at-large member', async () => {
+  it('prepares the resident\'s email to the department, cc-ing the ward council member and every at-large member', async () => {
     const official = (data: object) => payload.create({ collection: 'officials', overrideAccess: true, data: data as any })
     const pw = await payload.create({ collection: 'departments', overrideAccess: true, data: { name: 'Public Works', slug: 'public-works' } as any })
     await official({ name: 'Pat Works', office: 'Director', category: 'department', department: pw.id, email: 'director-pw@example.test' })
@@ -132,28 +132,24 @@ describe('concern intake', () => {
     await official({ name: 'Bo Large', office: 'Councilmember-At-Large', category: 'council', ward: 'at-large', email: 'bo@example.test' })
     await official({ name: 'Pres Ident', office: 'Council President', category: 'council', email: 'president@example.test' }) // at-large seat, ward not listed
 
-    const r = await createConcern(payload, { category: 'pothole', description: 'Deep pothole by the bus stop', locationText: 'Scotland Rd at Central Ave', ward: 'south', contactEmail: 'resident@example.test' })
+    const r = await createConcern(payload, { category: 'pothole', description: 'Deep pothole by the bus stop', locationText: 'Scotland Rd at Central Ave', ward: 'south', contactName: 'Rae Resident', contactEmail: 'resident@example.test' })
     if (!r.ok) throw new Error('expected ok')
-    const [row] = (await payload.find({ collection: 'outbox', where: { dedupeKey: { equals: r.dedupeKey } }, overrideAccess: true })).docs
-    expect(row.to).toBe('director-pw@example.test')
-    expect(row.cc!.split(', ').sort()).toEqual(['al@example.test', 'bo@example.test', 'president@example.test', 'south@example.test'])
-    expect(row.text).toContain('resident@example.test')
-    const [req] = (await payload.find({ collection: 'service-requests', where: { reference: { equals: r.reference } }, overrideAccess: true })).docs
-    expect(req).toMatchObject({ ward: 'south', status: 'routed' })
+    // The resident sends it from their own email; the site prepares it and sends nothing to the City.
+    expect(r.email.to).toEqual(['director-pw@example.test'])
+    expect([...r.email.cc].sort()).toEqual(['al@example.test', 'bo@example.test', 'president@example.test', 'south@example.test'])
+    expect(r.email.body).toContain('Deep pothole by the bus stop')
+    expect(r.email.body).toContain('Rae Resident')
+    expect(r.email.body).not.toContain('resident@example.test') // it comes from their own address anyway
+    expect((await payload.find({ collection: 'outbox', where: { dedupeKey: { equals: r.dedupeKey } }, overrideAccess: true })).docs).toHaveLength(0)
+    const [req] = (await payload.find({ collection: 'service-requests', where: { reference: { equals: r.reference } }, overrideAccess: true })).docs as any[]
+    expect(req).toMatchObject({ ward: 'south', status: 'received', residentEmail: { to: 'director-pw@example.test', subject: r.email.subject } })
     expect(r.routedTo[0]).toBe('Public Works')
 
-    // Sent on its own, with the copy list intact.
-    expect(await deliverOutbox(payload, 1, r.dedupeKey)).toMatchObject({ sent: 1 })
-    const { readFile } = await import('node:fs/promises')
-    const captured = (await readFile('test-results/mail/outbox.jsonl', 'utf8')).trim().split('\n').map((l) => JSON.parse(l))
-    expect(captured.find((m) => m.subject.includes(r.reference))).toMatchObject({ to: 'director-pw@example.test', cc: row.cc })
-
-    // No department on file and ward unknown: the Clerk receives it and only the at-large members are copied.
+    // No department on file and ward unknown: addressed to the Clerk, copying only the at-large members.
     const n = await createConcern(payload, { category: 'noise', description: 'Loud generator every night', locationText: 'Somewhere in town', ward: 'unsure' })
     if (!n.ok) throw new Error('expected ok')
-    const [row2] = (await payload.find({ collection: 'outbox', where: { dedupeKey: { equals: n.dedupeKey } }, overrideAccess: true })).docs
-    expect(row2.to).toBe('clerk@example.test')
-    expect(row2.cc!.split(', ').sort()).toEqual(['al@example.test', 'bo@example.test', 'president@example.test'])
+    expect(n.email.to).toEqual(['clerk@example.test'])
+    expect([...n.email.cc].sort()).toEqual(['al@example.test', 'bo@example.test', 'president@example.test'])
   })
 })
 
