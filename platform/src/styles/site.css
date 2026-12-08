@@ -480,3 +480,35 @@ dl.facts dt { font-weight: 700; } dl.facts dd { margin: 0; }
 .linkbtn { color: var(--link); text-decoration: underline; }
 th .sortbtn { font-weight: 700; min-height: 32px; }
 tr.is-highlight > * { background: var(--surface-warm); }
+
+/* ---------- Orange 311 ---------- */
+.section-tight { margin-top: var(--s7, 48px); }
+.status-board { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.status-card { border: 1px solid var(--divider); border-top: 6px solid var(--control-border); background: var(--white); padding: var(--s4) var(--s5); }
+.status-card h3 { margin: 0; font-size: var(--fs-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+.status-card p { margin: 4px 0 0; }
+.status-card__value { font-size: 1.6rem; font-weight: 800; color: var(--navy); }
+.status-card--ok { border-top-color: var(--success); }
+.status-card--warn { border-top-color: var(--warning); background: var(--warning-bg); }
+.status-card--stop { border-top-color: var(--error); background: var(--error-bg); }
+.cat-tiles { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.cat-tiles a { display: flex; align-items: center; gap: var(--s3); min-height: 64px; padding: var(--s3) var(--s4); border: 1px solid var(--divider); background: var(--white); color: var(--navy); font-weight: 650; text-decoration: none; height: 100%; }
+.cat-tiles a:hover { border-color: var(--navy); background: var(--surface-cool); }
+.cat-tiles svg { flex: none; color: var(--navy); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; }
+.filters .field { margin: 0; }
+@media (forced-colors: active) { .status-card { border-top-width: 6px; border-top-style: double; } }
+dl.facts--stacked { grid-template-columns: 1fr; gap: 2px; }
+dl.facts--stacked dd { margin-bottom: var(--s3); }
+
+/* 311 report form: step progress and inline text buttons */
+.form-progress { margin-bottom: var(--s5); }
+.form-progress__bar { height: 6px; background: var(--surface-cool); border-radius: 3px; margin: var(--s2) 0; overflow: hidden; }
+.form-progress__bar > span { display: block; height: 100%; background: var(--navy); transition: width .2s; }
+.form-progress__steps { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); list-style: none; padding: 0; margin: 0; font-size: var(--fs-small, 0.9rem); }
+.form-progress__steps li { color: var(--text-muted, #52606D); }
+.form-progress__steps li.is-current { color: var(--navy); font-weight: 700; }
+.form-progress__steps li.is-done button { color: var(--link); }
+.form-progress__steps button, .link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--link); text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; min-height: 24px; }
+@media (prefers-reduced-motion: reduce) { .form-progress__bar > span { transition: none; } }
+@media (forced-colors: active) { .form-progress__bar { border: 1px solid CanvasText; } .form-progress__bar > span { background: Highlight; } }

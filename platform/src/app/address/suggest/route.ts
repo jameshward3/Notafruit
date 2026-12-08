@@ -9,6 +9,6 @@ export async function GET(req: Request) {
   if (!(await rateLimit(payload, 'address-suggest', clientKey(req.headers), 120, 60)).allowed) {
     return Response.json({ suggestions: [] }, { status: 429, headers: { 'Retry-After': '60' } })
   }
-  const suggestions = (await suggestAddresses(payload, q)).map(({ id, label }) => ({ id, label }))
+  const suggestions = await suggestAddresses(payload, q) // public NJOGIS address points, with their coordinates
   return Response.json({ suggestions }, { headers: { 'Cache-Control': 'public, max-age=3600' } })
 }

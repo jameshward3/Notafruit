@@ -4,6 +4,7 @@ import { verificationField } from '../fields/workflow'
 import { adminOnly, hasRole, isAdmin, nobody, ROLE_LABELS, ROLES, staffOnly, userOf } from '../access/roles'
 
 import { proxyStrategy } from '../auth/proxyStrategy'
+import { CONCERN_CATEGORIES, OPEN_STATUSES, REQUEST_STATUSES, WARDS } from '../lib/concernCategories'
 
 const authMode = process.env.AUTH_MODE ?? 'local'
 
@@ -169,7 +170,30 @@ export const AuditEvents: CollectionConfig = {
 /** Private resident service requests. Never publicly readable; created only through /api/public/concerns. */
 export const ServiceRequests: CollectionConfig = {
   slug: 'service-requests',
-  admin: { group: 'Resident requests', useAsTitle: 'reference', defaultColumns: ['reference', 'category', 'status', 'createdAt'] },
+  admin: { group: 'Resident requests', useAsTitle: 'reference', defaultColumns: ['reference', 'category', 'ward', 'status', 'createdAt'] },
+  hooks: {
+    // Every status change (and every public update note) is recorded in the request's history.
+    beforeChange: [({ data, originalDoc, operation, context }) => {
+      if (operation !== 'update' || !originalDoc) return data
+      const status = data.status ?? originalDoc.status
+      const note = (data.statusNote ?? '').trim()
+      if (status !== originalDoc.status || (note && note !== (originalDoc.statusNote ?? '').trim())) {
+        // A resident's own action (e.g. "I sent the email") is recorded with its own note, not the public update note.
+        const entryNote = typeof context.historyNote === 'string' ? context.historyNote : note || undefined
+        data.history = [...(originalDoc.history ?? []).map(({ id: _id, ...h }: any) => h), { status, at: new Date().toISOString(), note: entryNote }]
+      }
+      const open = OPEN_STATUSES.includes(status)
+      data.closedAt = open ? null : (originalDoc.closedAt ?? new Date().toISOString())
+      return data
+    }],
+    // Residents who opted in get an email and/or text about each status change, in the language they used.
+    afterChange: [async ({ doc, previousDoc, operation, req, context }) => {
+      if (operation !== 'update' || context.residentAction || (doc.history?.length ?? 0) <= (previousDoc?.history?.length ?? 0)) return doc
+      const { notifyStatusChange } = await import('../lib/residentNotify')
+      await notifyStatusChange(req.payload, doc)
+      return doc
+    }],
+  },
   access: {
     read: staffOnly,
     create: nobody,
@@ -178,14 +202,44 @@ export const ServiceRequests: CollectionConfig = {
   },
   fields: [
     { name: 'reference', type: 'text', required: true, unique: true, index: true },
-    { name: 'category', type: 'select', required: true, options: ['pothole', 'streetlight', 'trash', 'sidewalk', 'tree', 'other'].map((v) => ({ label: v, value: v })) },
+    { name: 'category', type: 'select', required: true, options: CONCERN_CATEGORIES.map((c) => ({ label: c.label, value: c.value })) },
     { name: 'description', type: 'textarea', required: true },
+    { name: 'details', type: 'array', admin: { readOnly: true, description: 'The resident\'s answers to the follow-up questions for this problem type.' }, fields: [
+      { name: 'question', type: 'text' }, { name: 'answer', type: 'text' },
+    ] },
+    { name: 'codeReference', type: 'text', admin: { readOnly: true, description: 'City code section the form suggested in the resident\'s email (from City Services → Code references).' } },
     { name: 'locationText', type: 'text', required: true },
     { name: 'contactName', type: 'text' },
     { name: 'contactEmail', type: 'email' },
     { name: 'contactPhone', type: 'text' },
-    { name: 'status', type: 'select', defaultValue: 'received', options: ['received', 'routed', 'in_progress', 'resolved', 'closed'].map((v) => ({ label: v, value: v })) },
+    { name: 'contactPhoneDigits', type: 'text', index: true, admin: { hidden: true } },
+    { name: 'notifyEmail', type: 'checkbox', defaultValue: false, admin: { position: 'sidebar', description: 'Resident asked for email updates when the status changes.' } },
+    { name: 'notifySms', type: 'checkbox', defaultValue: false, admin: { position: 'sidebar', description: 'Resident asked for text updates when the status changes.' } },
+    { name: 'language', type: 'select', defaultValue: 'en', admin: { position: 'sidebar', description: 'Language for updates to the resident.' },
+      options: [{ label: 'English', value: 'en' }, { label: 'Español', value: 'es' }, { label: 'Kreyòl ayisyen', value: 'ht' }] },
+    { name: 'photos', type: 'ui', admin: { components: { Field: '/components/admin/ConcernPhotos#ConcernPhotos' } } },
+    { name: 'residentEmail', type: 'group', admin: { description: 'The email prepared for the resident to send from their own account. The site does not send it.' }, fields: [
+      { name: 'to', type: 'text', admin: { readOnly: true } },
+      { name: 'cc', type: 'text', admin: { readOnly: true } },
+      { name: 'subject', type: 'text', admin: { readOnly: true } },
+      { name: 'body', type: 'textarea', admin: { readOnly: true } },
+      { name: 'openedVia', type: 'select', admin: { readOnly: true, description: 'How the resident last opened the email. Opening is not sending.' },
+        options: [{ label: 'Mail app', value: 'mail_app' }, { label: 'Gmail', value: 'gmail' }, { label: 'Outlook', value: 'outlook' }, { label: 'Copied', value: 'copied' }] },
+      { name: 'reportedSentAt', type: 'date', admin: { readOnly: true, description: 'When the resident said they sent it (not verified).' } },
+    ] },
+    { name: 'status', type: 'select', defaultValue: 'received', index: true, options: REQUEST_STATUSES.map((s) => ({ label: s.label, value: s.value })) },
+    { name: 'statusNote', type: 'textarea', admin: { description: 'Public update, e.g. "Crew scheduled for Tuesday." Shown on the public request page and the resident\'s lookup, and recorded in the history. Never include personal details.' } },
+    { name: 'history', type: 'array', admin: { readOnly: true, description: 'Recorded automatically on every status change.' }, fields: [
+      { name: 'status', type: 'select', options: REQUEST_STATUSES.map((s) => ({ label: s.label, value: s.value })) },
+      { name: 'at', type: 'date', admin: { date: { pickerAppearance: 'dayAndTime' } } },
+      { name: 'note', type: 'textarea' },
+    ] },
+    { name: 'closedAt', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar' } },
+    { name: 'ward', type: 'select', index: true, options: WARDS.map((v) => ({ label: v, value: v })) },
     { name: 'department', type: 'relationship', relationTo: 'departments' },
+    { name: 'publicLocation', type: 'text', admin: { description: 'Shown on the public 311 map and list. Block-level only (e.g. "100 block of Main Street"); empty shows the ward only.' } },
+    { name: 'lng', type: 'number', admin: { readOnly: true, position: 'sidebar', description: 'Private. The public map rounds this to about one block.' } },
+    { name: 'lat', type: 'number', admin: { readOnly: true, position: 'sidebar' } },
     { name: 'internalNotes', type: 'textarea' },
   ],
 }
@@ -206,11 +260,14 @@ export const Subscriptions: CollectionConfig = {
 
 export const Outbox: CollectionConfig = {
   slug: 'outbox',
-  admin: { group: 'Notifications', useAsTitle: 'subject', defaultColumns: ['subject', 'to', 'status', 'attempts', 'updatedAt'] },
+  admin: { group: 'Notifications', useAsTitle: 'subject', defaultColumns: ['subject', 'channel', 'to', 'status', 'attempts', 'updatedAt'] },
   access: { read: ({ req }) => hasRole(userOf(req), 'administrator'), create: nobody, update: nobody, delete: nobody },
   fields: [
     { name: 'dedupeKey', type: 'text', required: true, unique: true, index: true },
-    { name: 'to', type: 'email', required: true },
+    { name: 'channel', type: 'select', defaultValue: 'email', options: [{ label: 'Email', value: 'email' }, { label: 'Text message', value: 'sms' }] },
+    { name: 'to', type: 'text', required: true, admin: { description: 'Email address, or a phone number for text messages.' } },
+    { name: 'cc', type: 'text', admin: { description: 'Comma-separated copy recipients.' } },
+    { name: 'attachments', type: 'json', admin: { description: 'Concern photo ids (civic.concern_photos) attached when sent.' } },
     { name: 'subject', type: 'text', required: true },
     { name: 'text', type: 'textarea', required: true },
     { name: 'status', type: 'select', required: true, defaultValue: 'pending', index: true, options: ['pending', 'sending', 'sent', 'failed', 'suppressed'].map((v) => ({ label: v, value: v })) },

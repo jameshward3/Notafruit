@@ -7,6 +7,8 @@ import type { CollectionSlug, Payload, TaskConfig } from 'payload'
 import { SEARCH_REGISTRY, WORKFLOW_COLLECTIONS } from '../fields/workflow'
 import { runImport } from '../lib/imports'
 import { sendMail } from '../lib/mail'
+import { sendSms } from '../lib/sms'
+import { photosForEmail } from '../lib/concernPhotos'
 import { indexDoc, isPubliclyVisible, removeDoc } from '../lib/search'
 import { q } from '../lib/db'
 import { checkLink } from '../lib/linkcheck'
@@ -32,14 +34,19 @@ export async function publicationSweep(payload: Payload, now = new Date()) {
 }
 
 const MAX_ATTEMPTS = 5
-export async function deliverOutbox(payload: Payload, limit = 50) {
+/**
+ * Delivers due outbox rows. `onlyKey` limits it to that message and the ones keyed under it
+ * (`<key>:…`), so a resident's submission or a status change is sent right away.
+ */
+export async function deliverOutbox(payload: Payload, limit = 50, onlyKey?: string) {
   // Atomically claim rows so two workers can never send the same message.
   const claimed = await q(payload,
     `UPDATE outbox SET status='sending', attempts = attempts + 1, updated_at = now()
       WHERE id IN (SELECT id FROM outbox WHERE status IN ('pending','failed') AND attempts < $1
                      AND (next_attempt_at IS NULL OR next_attempt_at <= now())
+                     AND ($3::text IS NULL OR dedupe_key = $3 OR starts_with(dedupe_key, $3 || ':'))
                    ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED)
-      RETURNING id, dedupe_key, "to", subject, text, attempts`, [MAX_ATTEMPTS, limit])
+      RETURNING id, dedupe_key, channel, "to", cc, subject, text, attachments, attempts`, [MAX_ATTEMPTS, limit, onlyKey ?? null])
   let sent = 0, failed = 0, suppressed = 0
   for (const m of claimed) {
     const subId = /:sub:(\d+)$/.exec(m.dedupe_key)?.[1]
@@ -49,8 +56,22 @@ export async function deliverOutbox(payload: Payload, limit = 50) {
         await q(payload, `UPDATE outbox SET status='suppressed', updated_at=now() WHERE id=$1`, [m.id]); suppressed++; continue
       }
     }
+    // Resident updates: drop any still queued after the resident stopped updates for that channel.
+    const resident = /^concern:(.+?):resident:.*:(email|sms)$/.exec(m.dedupe_key)
+    if (resident) {
+      const [r] = await q(payload, 'SELECT notify_email, notify_sms FROM service_requests WHERE reference=$1', [resident[1]])
+      if (!r || !(resident[2] === 'sms' ? r.notify_sms : r.notify_email)) {
+        await q(payload, `UPDATE outbox SET status='suppressed', updated_at=now() WHERE id=$1`, [m.id]); suppressed++; continue
+      }
+    }
     try {
-      const r = await sendMail({ to: m.to, subject: m.subject, text: m.text })
+      if (m.channel === 'sms') {
+        const r = await sendSms({ to: m.to, text: m.text })
+        await q(payload, `UPDATE outbox SET status='sent', provider_message_id=$2, sent_at=now(), last_error=NULL, updated_at=now() WHERE id=$1`, [m.id, r.messageId])
+        sent++; continue
+      }
+      const attachments = Array.isArray(m.attachments) && m.attachments.length ? await photosForEmail(payload, m.attachments.map(Number)) : undefined
+      const r = await sendMail({ to: m.to, cc: m.cc || undefined, subject: m.subject, text: m.text, attachments })
       await q(payload, `UPDATE outbox SET status='sent', provider_message_id=$2, sent_at=now(), last_error=NULL, updated_at=now() WHERE id=$1`, [m.id, r.messageId])
       sent++
     } catch (e) {

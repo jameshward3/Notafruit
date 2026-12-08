@@ -11,7 +11,9 @@ import nodemailer from 'nodemailer'
 
 export type SendResult = { messageId: string; provider: 'smtp' | 'capture' }
 
-export async function sendMail(m: { to: string; subject: string; text: string }): Promise<SendResult> {
+type Attachment = { filename: string; content: Buffer; contentType: string }
+
+export async function sendMail(m: { to: string; cc?: string; subject: string; text: string; attachments?: Attachment[] }): Promise<SendResult> {
   const from = process.env.MAIL_FROM ?? 'City of Orange Township <no-reply@localhost>'
   const mode = process.env.MAIL_TRANSPORT ?? 'capture'
   if (mode === 'smtp') {
@@ -26,10 +28,12 @@ export async function sendMail(m: { to: string; subject: string; text: string })
     if (!info.messageId || (info.rejected && info.rejected.length)) throw new Error(`Provider rejected message: ${JSON.stringify(info.rejected)}`)
     return { messageId: info.messageId, provider: 'smtp' }
   }
+  // Summarize attachments first: the JSON transport rewrites their contents to base64 in place.
+  const attachments = m.attachments?.map((a) => ({ filename: a.filename, contentType: a.contentType, size: a.content.length }))
   const t = nodemailer.createTransport({ jsonTransport: true })
   const info = await t.sendMail({ from, ...m })
   const dir = process.env.MAIL_CAPTURE_DIR ?? 'private-uploads/mail-capture'
   await mkdir(dir, { recursive: true })
-  await appendFile(path.join(dir, 'outbox.jsonl'), JSON.stringify({ at: new Date().toISOString(), ...m }) + '\n')
+  await appendFile(path.join(dir, 'outbox.jsonl'), JSON.stringify({ at: new Date().toISOString(), ...m, attachments }) + '\n')
   return { messageId: `capture:${info.messageId}`, provider: 'capture' }
 }

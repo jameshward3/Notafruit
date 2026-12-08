@@ -27,6 +27,7 @@ export function Footer({ s }: { s: Strings }) {
             <li><Link href="/services">{s.services}</Link></li>
             <li><Link href="/business">{s.business}</Link></li>
             <li><Link href="/info">{s.cityPages}</Link></li>
+            <li><Link href="/311">Orange 311</Link></li>
             <li><Link href="/report-a-concern">{s.reportConcern}</Link></li>
             <li><Link href="/subscribe">{s.getUpdates}</Link></li>
             <li><Link href="/accessibility">{s.accessibility}</Link></li>

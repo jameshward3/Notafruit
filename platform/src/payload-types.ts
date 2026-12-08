@@ -142,9 +142,11 @@ export interface Config {
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('en' | 'es' | 'ht') | ('en' | 'es' | 'ht')[];
   globals: {
+    'city-services': CityService;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
+    'city-services': CityServicesSelect<false> | CityServicesSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: 'en' | 'es' | 'ht';
@@ -1586,14 +1588,97 @@ export interface BusinessListing {
 export interface ServiceRequest {
   id: number;
   reference: string;
-  category: 'pothole' | 'streetlight' | 'trash' | 'sidewalk' | 'tree' | 'other';
+  category:
+    | 'pothole'
+    | 'streetlight'
+    | 'trash'
+    | 'dumping'
+    | 'sidewalk'
+    | 'tree'
+    | 'property'
+    | 'construction'
+    | 'health'
+    | 'animal'
+    | 'vehicle'
+    | 'noise'
+    | 'other';
   description: string;
+  /**
+   * The resident's answers to the follow-up questions for this problem type.
+   */
+  details?:
+    | {
+        question?: string | null;
+        answer?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * City code section the form suggested in the resident's email (from City Services → Code references).
+   */
+  codeReference?: string | null;
   locationText: string;
   contactName?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
+  contactPhoneDigits?: string | null;
+  /**
+   * Resident asked for email updates when the status changes.
+   */
+  notifyEmail?: boolean | null;
+  /**
+   * Resident asked for text updates when the status changes.
+   */
+  notifySms?: boolean | null;
+  /**
+   * Language for updates to the resident.
+   */
+  language?: ('en' | 'es' | 'ht') | null;
+  /**
+   * The email prepared for the resident to send from their own account. The site does not send it.
+   */
+  residentEmail?: {
+    to?: string | null;
+    cc?: string | null;
+    subject?: string | null;
+    body?: string | null;
+    /**
+     * How the resident last opened the email. Opening is not sending.
+     */
+    openedVia?: ('mail_app' | 'gmail' | 'outlook' | 'copied') | null;
+    /**
+     * When the resident said they sent it (not verified).
+     */
+    reportedSentAt?: string | null;
+  };
   status?: ('received' | 'routed' | 'in_progress' | 'resolved' | 'closed') | null;
+  /**
+   * Public update, e.g. "Crew scheduled for Tuesday." Shown on the public request page and the resident's lookup, and recorded in the history. Never include personal details.
+   */
+  statusNote?: string | null;
+  /**
+   * Recorded automatically on every status change.
+   */
+  history?:
+    | {
+        status?: ('received' | 'routed' | 'in_progress' | 'resolved' | 'closed') | null;
+        at?: string | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  closedAt?: string | null;
+  ward?: ('north' | 'south' | 'east' | 'west') | null;
   department?: (number | null) | Department;
+  /**
+   * Shown on the public 311 map and list. Block-level only (e.g. "100 block of Main Street"); empty shows the ward only.
+   */
+  publicLocation?: string | null;
+  /**
+   * Private. The public map rounds this to about one block.
+   */
+  lng?: number | null;
+  lat?: number | null;
   internalNotes?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1619,7 +1704,27 @@ export interface Subscription {
 export interface Outbox {
   id: number;
   dedupeKey: string;
+  channel?: ('email' | 'sms') | null;
+  /**
+   * Email address, or a phone number for text messages.
+   */
   to: string;
+  /**
+   * Comma-separated copy recipients.
+   */
+  cc?: string | null;
+  /**
+   * Concern photo ids (civic.concern_photos) attached when sent.
+   */
+  attachments?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   subject: string;
   text: string;
   status: 'pending' | 'sending' | 'sent' | 'failed' | 'suppressed';
@@ -2648,12 +2753,48 @@ export interface ServiceRequestsSelect<T extends boolean = true> {
   reference?: T;
   category?: T;
   description?: T;
+  details?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  codeReference?: T;
   locationText?: T;
   contactName?: T;
   contactEmail?: T;
   contactPhone?: T;
+  contactPhoneDigits?: T;
+  notifyEmail?: T;
+  notifySms?: T;
+  language?: T;
+  residentEmail?:
+    | T
+    | {
+        to?: T;
+        cc?: T;
+        subject?: T;
+        body?: T;
+        openedVia?: T;
+        reportedSentAt?: T;
+      };
   status?: T;
+  statusNote?: T;
+  history?:
+    | T
+    | {
+        status?: T;
+        at?: T;
+        note?: T;
+        id?: T;
+      };
+  closedAt?: T;
+  ward?: T;
   department?: T;
+  publicLocation?: T;
+  lng?: T;
+  lat?: T;
   internalNotes?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2677,7 +2818,10 @@ export interface SubscriptionsSelect<T extends boolean = true> {
  */
 export interface OutboxSelect<T extends boolean = true> {
   dedupeKey?: T;
+  channel?: T;
   to?: T;
+  cc?: T;
+  attachments?: T;
   subject?: T;
   text?: T;
   status?: T;
@@ -2848,6 +2992,211 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Today's trash, alternate-side parking and school status on the 311 page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "city-services".
+ */
+export interface CityService {
+  id: number;
+  /**
+   * Leave off until the schedules below are confirmed with the departments.
+   */
+  published?: boolean | null;
+  trashSchedule?:
+    | {
+        /**
+         * e.g. "North Ward" or "Route A".
+         */
+        area: string;
+        /**
+         * e.g. "Monday & Thursday".
+         */
+        garbage?: string | null;
+        recycling?: string | null;
+        notes?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown under the schedule (set-out times, bulk pickup rules).
+   */
+  trashInfo?: string | null;
+  /**
+   * Days rules are normally in effect. Leave empty to show "follow posted signs".
+   */
+  sweepingDays?: ('sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat')[] | null;
+  sweepingInfo?: string | null;
+  /**
+   * First day of school.
+   */
+  schoolYearStart?: string | null;
+  /**
+   * Last day of school.
+   */
+  schoolYearEnd?: string | null;
+  /**
+   * e.g. where the district posts closings.
+   */
+  schoolsInfo?: string | null;
+  /**
+   * Applied automatically on the date.
+   */
+  holidays?:
+    | {
+        date: string;
+        name: string;
+        trash?: ('on_schedule' | 'delayed' | 'no_collection') | null;
+        sweeping?: ('in_effect' | 'suspended') | null;
+        schools?: ('open' | 'closed') | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Wins over holiday rules and regular schedules between its dates.
+   */
+  overrides?:
+    | {
+        service: 'trash' | 'sweeping' | 'schools';
+        status:
+          | 'on_schedule'
+          | 'delayed'
+          | 'no_collection'
+          | 'in_effect'
+          | 'not_scheduled'
+          | 'suspended'
+          | 'see_signs'
+          | 'open'
+          | 'closed'
+          | 'delayed_opening'
+          | 'early_dismissal'
+          | 'unknown';
+        from: string;
+        until: string;
+        /**
+         * e.g. "Snow emergency: collection resumes Thursday."
+         */
+        message?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * City code sections the report form suggests in the resident's email. A reference for a specific answer wins over one for the whole problem type. Enter citations exactly as published in the City code, with a link.
+   */
+  codeReferences?:
+    | {
+        /**
+         * Problem type, or a specific answer to its first questions.
+         */
+        match:
+          | 'pothole'
+          | 'pothole.size.small'
+          | 'pothole.size.medium'
+          | 'pothole.size.large'
+          | 'pothole.where.travel_lane'
+          | 'pothole.where.crosswalk'
+          | 'pothole.where.parking_lane'
+          | 'pothole.where.shoulder'
+          | 'streetlight'
+          | 'streetlight.problem.out'
+          | 'streetlight.problem.flickering'
+          | 'streetlight.problem.on_daytime'
+          | 'streetlight.problem.damaged_pole'
+          | 'trash'
+          | 'trash.what.garbage'
+          | 'trash.what.recycling'
+          | 'trash.what.bulk'
+          | 'trash.what.yard_waste'
+          | 'trash.when.today'
+          | 'trash.when.yesterday'
+          | 'trash.when.earlier'
+          | 'dumping'
+          | 'dumping.what.furniture'
+          | 'dumping.what.mattress'
+          | 'dumping.what.tires'
+          | 'dumping.what.debris'
+          | 'dumping.what.bags'
+          | 'dumping.what.other'
+          | 'dumping.where.sidewalk'
+          | 'dumping.where.street'
+          | 'dumping.where.vacant_lot'
+          | 'dumping.where.park'
+          | 'sidewalk'
+          | 'sidewalk.problem.cracked'
+          | 'sidewalk.problem.raised'
+          | 'sidewalk.problem.missing'
+          | 'sidewalk.problem.blocked'
+          | 'sidewalk.problem.snow_ice'
+          | 'tree'
+          | 'tree.problem.fallen'
+          | 'tree.problem.hanging_limb'
+          | 'tree.problem.dead'
+          | 'tree.problem.roots'
+          | 'tree.problem.blocking_sign'
+          | 'tree.blocking.road'
+          | 'tree.blocking.sidewalk'
+          | 'tree.blocking.no'
+          | 'property'
+          | 'property.problem.overgrown'
+          | 'property.problem.trash_yard'
+          | 'property.problem.vacant_open'
+          | 'property.problem.unsafe'
+          | 'property.problem.graffiti'
+          | 'property.occupied.occupied'
+          | 'property.occupied.vacant'
+          | 'property.occupied.unsure'
+          | 'construction'
+          | 'construction.what.building'
+          | 'construction.what.demolition'
+          | 'construction.what.roofing'
+          | 'construction.what.fence_deck'
+          | 'construction.what.other'
+          | 'construction.when.now'
+          | 'construction.when.recently'
+          | 'construction.when.after_hours'
+          | 'health'
+          | 'health.problem.rodents'
+          | 'health.problem.food_business'
+          | 'health.problem.sanitation'
+          | 'health.problem.standing_water'
+          | 'animal'
+          | 'animal.kind.dog'
+          | 'animal.kind.cat'
+          | 'animal.kind.wildlife'
+          | 'animal.kind.dead'
+          | 'animal.behavior.aggressive'
+          | 'animal.behavior.injured'
+          | 'animal.behavior.calm'
+          | 'vehicle'
+          | 'vehicle.problem.abandoned'
+          | 'vehicle.problem.blocking_driveway'
+          | 'vehicle.problem.illegal_parking'
+          | 'vehicle.problem.no_plates'
+          | 'noise'
+          | 'noise.source.music_party'
+          | 'noise.source.construction'
+          | 'noise.source.business'
+          | 'noise.source.alarm'
+          | 'noise.source.other'
+          | 'noise.when.now'
+          | 'noise.when.nights'
+          | 'noise.when.days'
+          | 'other';
+        /**
+         * e.g. "Chapter …, Property Maintenance, § …" exactly as published.
+         */
+        citation: string;
+        /**
+         * Link to the section in the published City code.
+         */
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
@@ -2864,6 +3213,59 @@ export interface PayloadJobsStat {
     | null;
   updatedAt?: string | null;
   createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "city-services_select".
+ */
+export interface CityServicesSelect<T extends boolean = true> {
+  published?: T;
+  trashSchedule?:
+    | T
+    | {
+        area?: T;
+        garbage?: T;
+        recycling?: T;
+        notes?: T;
+        id?: T;
+      };
+  trashInfo?: T;
+  sweepingDays?: T;
+  sweepingInfo?: T;
+  schoolYearStart?: T;
+  schoolYearEnd?: T;
+  schoolsInfo?: T;
+  holidays?:
+    | T
+    | {
+        date?: T;
+        name?: T;
+        trash?: T;
+        sweeping?: T;
+        schools?: T;
+        id?: T;
+      };
+  overrides?:
+    | T
+    | {
+        service?: T;
+        status?: T;
+        from?: T;
+        until?: T;
+        message?: T;
+        id?: T;
+      };
+  codeReferences?:
+    | T
+    | {
+        match?: T;
+        citation?: T;
+        url?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -11,6 +11,7 @@ import { Bids, BusinessListings, Departments, Events, InfoPages, Notices, Offici
 import { Legislation, Meetings, Votes } from './collections/records'
 import { AuditEvents, LinkChecks, Media, Outbox, Redirects, ServiceRequests, SourceRecords, Subscriptions, Users } from './collections/system'
 import { tasks } from './jobs/tasks'
+import { CityServices } from './globals/cityServices'
 import { userOf, isAdmin } from './access/roles'
 
 const filename = fileURLToPath(import.meta.url)
@@ -28,6 +29,7 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: ' — Orange Township CMS (staging)' },
+    components: { afterNavLinks: ['/components/admin/AnalyticsLink#AnalyticsLink'] },
   },
   collections: [
     // Content
@@ -47,6 +49,7 @@ export default buildConfig({
     // Provenance & admin
     SourceRecords, Redirects, AuditEvents, LinkChecks, Users,
   ],
+  globals: [CityServices],
   localization: {
     locales: [
       { code: 'en', label: 'English' },

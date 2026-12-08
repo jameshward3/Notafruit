@@ -6,7 +6,7 @@ export default function Privacy() {
     <h2>What we collect</h2>
     <ul>
       <li><strong>Address lookups:</strong> sent to the configured address service to find coordinates, used once, and not stored. Raw addresses are not logged or sent to analytics.</li>
-      <li><strong>Concern reports:</strong> stored privately for City staff. Contact details are optional. Reports are never published or added to search.</li>
+      <li><strong>Concern reports:</strong> saved here for review, with any contact details, photos and map pin you give. We prepare an email to the responsible City department, copying your ward and at-large council members, and you send it from your own email account; this site does not send it for you. The email contains private links to your photos and the exact spot you marked. The public 311 map shows only the category, block (never the house number), ward, status and dates. Your name, contact details, description and photos are never published. Photos are re-encoded with location data removed. Anyone who knows your phone number can see that requests exist under it (category, status, date and a partly hidden reference); the full details need the complete reference number.</li>
       <li><strong>Email updates:</strong> only after you confirm. Every email includes an unsubscribe link. We never import or buy mailing lists.</li>
       <li><strong>Abuse prevention:</strong> forms are rate-limited using a one-way hash of your network address, kept for a short window.</li>
     </ul>

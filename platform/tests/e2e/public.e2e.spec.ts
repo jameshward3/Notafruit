@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 const PAGES = ['/', '/explore', '/projects', '/projects/sample-resurfacing-example-avenue', '/transparency/budget', '/government/meetings',
   '/government/meetings/sample-council-meeting-past', '/government/legislation', '/government/legislation/demo-ordinance-3-2026',
-  '/services', '/services/pay-a-bill', '/notices', '/calendar', '/search?q=ordinance', '/report-a-concern', '/accessibility']
+  '/services', '/services/pay-a-bill', '/notices', '/calendar', '/search?q=ordinance', '/report-a-concern', '/311', '/311/requests', '/accessibility']
 
 test.describe('accessibility (axe, WCAG 2.0/2.1/2.2 A+AA rules) @mobile', () => {
   for (const path of PAGES) {
@@ -88,15 +88,31 @@ test('search ranks an exact legislation identifier first', async ({ page }) => {
   await expect(page.locator('ol li h2 a').first()).toContainText('DEMO Resolution 2-2026')
 })
 
-test('concern form validates, then returns a real reference number', async ({ page }) => {
+test('concern form walks through its steps, checks each one, then returns a ready-to-send email', async ({ page }) => {
   await page.goto('/report-a-concern')
-  await page.getByLabel('Where is it?').fill('Main St')
-  await page.getByLabel('Describe the problem').fill('short')
-  await page.getByRole('button', { name: 'Submit request' }).click()
-  await expect(page.getByRole('alert').filter({ hasText: 'Please fix' })).toBeVisible()
+  await expect(page.getByText('Step 1 of 5: Problem')).toBeVisible()
+  await page.getByRole('button', { name: 'Not sure which to pick? Help me choose' }).click()
+  await page.getByRole('button', { name: 'The street or a streetlight' }).click()
+  await page.getByRole('button', { name: 'Streetlight out' }).click()
+  await page.getByRole('button', { name: 'Yes, continue' }).click()
+  await expect(page.getByText('Step 2 of 5: Details')).toBeVisible()
+  await page.getByRole('button', { name: 'Next', exact: true }).click() // nothing answered yet
+  await expect(page.getByText('Please answer this question.')).toBeVisible()
+  await page.getByLabel('It is out').check()
   await page.getByLabel('Describe the problem').fill('Streetlight has been out for a week at this corner.')
+  await page.getByLabel('Describe the problem').press('Enter') // a newline, not a submit
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByLabel('Where is it?').fill('Main St & Day St')
+  await page.getByLabel('Where is it?').press('Enter') // Enter never submits early
+  await expect(page.getByText('Step 3 of 5: Location')).toBeVisible()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByText('Step 4 of 5: Contact')).toBeVisible()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByText('Step 5 of 5: Review')).toBeVisible()
+  await expect(page.locator('dl.facts').getByText('What is wrong with the light?')).toBeVisible()
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(page.getByText(/reference OR-\d{8}-[A-Z0-9]{6}/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Send your report' })).toBeVisible()
 })
 
 test('old official URLs redirect to new routes', async ({ request }) => {
@@ -111,4 +127,24 @@ test('Spanish toggle shows an explicit fallback notice for untranslated content'
   await expect(page.getByText('Esta página todavía no está disponible en español')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'es')
   await page.getByRole('link', { name: 'English' }).click()
+})
+
+test('Orange 311 in Haitian Creole passes axe and asks for a phone before text updates', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'lang', value: 'ht', url: baseURL! }])
+  for (const path of ['/311', '/311/requests']) {
+    await page.goto(path)
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('.maplibregl-canvas').analyze()
+    expect(r.violations.map((v) => `${path} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([])
+  }
+  await page.goto('/report-a-concern?category=streetlight')
+  await expect(page.getByText('Etap 1 sou 5: Pwoblèm')).toBeVisible()
+  for (let i = 0; i < 3; i++) {
+    if (i === 0) { await page.getByRole('button', { name: 'Swivan' }).click(); await page.getByLabel('Li etenn').check(); await page.getByLabel('Dekri pwoblèm nan').fill('Limyè a etenn depi twa jou') }
+    if (i === 1) await page.getByLabel('Ki kote li ye?').fill('Main St & Day St')
+    if (i === 2) await page.getByLabel('Voye yon tèks ban mwen lè eta a chanje').check()
+    await page.getByRole('button', { name: 'Swivan' }).click()
+  }
+  await expect(page.getByText('Antre nimewo telefòn ou pou resevwa tèks.')).toBeVisible()
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('.maplibregl-canvas').analyze()
+  expect(r.violations.map((v) => `form ${v.id}: ${v.nodes[0]?.target}`)).toEqual([])
 })

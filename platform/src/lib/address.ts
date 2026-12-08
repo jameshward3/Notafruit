@@ -48,3 +48,14 @@ export async function exactAddress(payload: Payload, input: string): Promise<Add
   const rows = await q<any>(payload, 'SELECT id, full_addr, post_comm, post_code, lng, lat FROM civic.address_points WHERE norm=$1 LIMIT 2', [n])
   return rows.length === 1 ? { id: rows[0].id, label: label(rows[0]), lng: rows[0].lng, lat: rows[0].lat } : null
 }
+
+/** Nearest 07050 address to a point (within about 150 m), for a pin dropped on the map. */
+export async function nearestAddress(payload: Payload, lng: number, lat: number): Promise<AddressMatch | null> {
+  const d = 0.002 // ~150-220 m box, then nearest by planar distance (fine at this scale)
+  const rows = await q<any>(payload,
+    `SELECT id, full_addr, post_comm, post_code, lng, lat FROM civic.address_points
+      WHERE lng BETWEEN $1::float8 - $3::float8 AND $1::float8 + $3::float8 AND lat BETWEEN $2::float8 - $3::float8 AND $2::float8 + $3::float8
+        AND house_number IS NOT NULL
+      ORDER BY (lng - $1::float8) * (lng - $1::float8) * 0.58 + (lat - $2::float8) * (lat - $2::float8) LIMIT 1`, [lng, lat, d])
+  return rows[0] ? { id: rows[0].id, label: label(rows[0]), lng: rows[0].lng, lat: rows[0].lat } : null
+}
