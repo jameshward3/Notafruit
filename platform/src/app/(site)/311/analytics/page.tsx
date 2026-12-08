@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
 import { PageBand } from '@/components/ui'
 import { RequestBadge } from '@/components/Requests311'
+import { l311 } from '@/lib/strings311'
 import { analytics, type Row } from '@/lib/analytics311'
 import { categoryLabel, isWard, wardName } from '@/lib/concernCategories'
 import { one, pick, type SP } from '@/lib/params'
@@ -83,7 +84,7 @@ export default async function Analytics({ searchParams }: { searchParams: SP }) 
             <thead><tr><th scope="col">Reference</th><th scope="col">Problem</th><th scope="col">Ward</th><th scope="col">Department</th><th scope="col">Status</th><th scope="col" className="num">Days open</th></tr></thead>
             <tbody>{a.oldestOpen.map((r) => (
               <tr key={r.id}><td><Link href={`/admin/collections/service-requests/${r.id}`}>{r.reference}</Link></td><td>{categoryLabel(r.category)}</td>
-                <td>{isWard(r.ward) ? wardName(r.ward) : '—'}</td><td>{r.department ?? '—'}</td><td><RequestBadge status={r.status} /></td><td className="num">{r.daysOpen}</td></tr>
+                <td>{isWard(r.ward) ? wardName(r.ward) : '—'}</td><td>{r.department ?? '—'}</td><td><RequestBadge status={r.status} L={l311('en')} /></td><td className="num">{r.daysOpen}</td></tr>
             ))}</tbody>
           </table></div>
         )}

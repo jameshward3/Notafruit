@@ -6,6 +6,7 @@ import { CONCERN_CATEGORIES, isWard, wardName, WARDS, type ConcernCategory, type
 import { geocode } from './geocode'
 import { lookupWard } from './gis'
 import { savePhotos, type Photo } from './concernPhotos'
+import { enqueueReceipt } from './residentNotify'
 
 const CATEGORY_VALUES = CONCERN_CATEGORIES.map((c) => c.value) as [ConcernCategory, ...ConcernCategory[]]
 
@@ -17,7 +18,13 @@ export const ConcernInput = z.object({
   contactName: z.string().trim().max(120).optional().or(z.literal('')),
   contactEmail: z.email('Enter a valid email or leave it blank.').max(200).optional().or(z.literal('')),
   contactPhone: z.string().trim().max(40).optional().or(z.literal('')),
+  notifyEmail: z.literal('on').optional(),
+  notifySms: z.literal('on').optional(),
+  language: z.enum(['en', 'es', 'ht']).optional().catch('en'),
   website: z.string().max(0).optional(), // honeypot
+}).superRefine((v, ctx) => {
+  if (v.notifyEmail && !v.contactEmail) ctx.addIssue({ code: 'custom', path: ['notifyEmail'], message: 'Enter your email to get email updates.' })
+  if (v.notifySms && phoneDigits(v.contactPhone).length !== 10) ctx.addIssue({ code: 'custom', path: ['notifySms'], message: 'Enter your phone number to get text updates.' })
 })
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
@@ -102,28 +109,29 @@ export async function routeConcern(payload: Payload, category: ConcernCategory, 
 export async function createConcern(payload: Payload, raw: unknown, photos: Photo[] = []) {
   const parsed = ConcernInput.safeParse(raw)
   if (!parsed.success) return { ok: false as const, errors: parsed.error.issues.map((i) => ({ field: String(i.path[0] ?? ''), message: i.message })) }
-  const { website: _hp, ward: chosenWard, ...data } = parsed.data
+  const { website: _hp, ward: chosenWard, notifyEmail, notifySms, language, ...data } = parsed.data
   const { ward, how, pt } = await wardFor(payload, data.locationText, chosenWard)
   const route = await routeConcern(payload, data.category, ward)
   const reference = newReference()
   const status = route.to ? ('routed' as const) : ('received' as const)
   const now = new Date().toISOString()
+  const notify = { notifyEmail: !!notifyEmail, notifySms: !!notifySms, language: language ?? 'en' }
   await payload.create({
     collection: 'service-requests', overrideAccess: true,
-    data: { ...data, contactEmail: data.contactEmail || undefined, contactPhoneDigits: phoneDigits(data.contactPhone) || undefined,
+    data: { ...data, ...notify, contactEmail: data.contactEmail || undefined, contactPhoneDigits: phoneDigits(data.contactPhone) || undefined,
       reference, ward: ward ?? undefined, department: route.department?.id, status,
       publicLocation: blockLabel(data.locationText) ?? (pt ? blockLabel(pt.label) : null) ?? undefined, lng: pt?.lng, lat: pt?.lat,
       history: [{ status: 'received' as const, at: now }, ...(status === 'routed' ? [{ status, at: now, note: route.department ? `Sent to ${route.department.name}.` : undefined }] : [])] },
   })
   const photoIds = await savePhotos(payload, reference, photos)
   const [first, ...rest] = route.to ? [route.to, ...route.cc] : route.cc
-  const dedupeKey = first ? `concern:${reference}` : undefined
   if (first) await payload.create({ collection: 'outbox', overrideAccess: true, data: {
-    dedupeKey: dedupeKey!, to: first.email, cc: rest.map((p) => p.email).join(', ') || undefined, status: 'pending', attempts: 0,
+    dedupeKey: `concern:${reference}`, to: first.email, cc: rest.map((p) => p.email).join(', ') || undefined, status: 'pending', attempts: 0,
     attachments: photoIds.length ? photoIds : undefined,
     ...concernEmail({ ...data, reference, ward, how, photos: photoIds.length }, route),
   } })
-  return { ok: true as const, reference, dedupeKey, routedTo: routedSummary(route, ward) }
+  await enqueueReceipt(payload, { ...data, ...notify, reference, status }, route.to ? route.department?.name : undefined)
+  return { ok: true as const, reference, dedupeKey: `concern:${reference}`, emailed: !!first, ward, route, routedTo: routedSummary(route, ward) }
 }
 
 function concernEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward'> & { reference: string; ward: Ward | null; how: string; photos: number }, route: ConcernRoute) {
@@ -158,10 +166,11 @@ function concernEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward'> & { referenc
 }
 
 /** Plain-language list of who received the report, for the resident's confirmation. */
-function routedSummary(route: ConcernRoute, ward: Ward | null) {
+export function routedSummary(route: ConcernRoute, ward: Ward | null, s: { routedWard: string; routedAtLarge: string; wardLabel: (w: Ward) => string } =
+  { routedWard: '{name}, {ward} council member', routedAtLarge: 'the at-large council members ({names})', wardLabel: wardName }) {
   const parts: string[] = []
   if (route.to) parts.push(route.department?.name ?? route.to.office)
-  if (ward) for (const p of route.wardMember) parts.push(`${p.name}, ${wardName(ward)} council member`)
-  if (route.atLarge.length) parts.push(`the at-large council members (${route.atLarge.map((p) => p.name).join(', ')})`)
+  if (ward) for (const p of route.wardMember) parts.push(s.routedWard.replace('{name}', p.name).replace('{ward}', s.wardLabel(ward)))
+  if (route.atLarge.length) parts.push(s.routedAtLarge.replace('{names}', route.atLarge.map((p) => p.name).join(', ')))
   return parts
 }

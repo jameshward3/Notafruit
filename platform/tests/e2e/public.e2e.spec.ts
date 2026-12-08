@@ -112,3 +112,18 @@ test('Spanish toggle shows an explicit fallback notice for untranslated content'
   await expect(page.locator('html')).toHaveAttribute('lang', 'es')
   await page.getByRole('link', { name: 'English' }).click()
 })
+
+test('Orange 311 in Haitian Creole passes axe and asks for a phone before text updates', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'lang', value: 'ht', url: baseURL! }])
+  for (const path of ['/311', '/311/requests']) {
+    await page.goto(path)
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('.maplibregl-canvas').analyze()
+    expect(r.violations.map((v) => `${path} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([])
+  }
+  await page.goto('/report-a-concern')
+  await page.getByLabel('Ki kote li ye?').fill('Main St & Day St')
+  await page.getByLabel('Dekri pwoblèm nan').fill('Limyè a etenn depi twa jou')
+  await page.getByLabel('Voye yon tèks ban mwen lè eta a chanje').check()
+  await page.getByRole('button', { name: 'Voye demann lan' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Antre nimewo telefòn ou pou resevwa tèks.' })).toBeVisible()
+})

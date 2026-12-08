@@ -184,6 +184,13 @@ export const ServiceRequests: CollectionConfig = {
       data.closedAt = open ? null : (originalDoc.closedAt ?? new Date().toISOString())
       return data
     }],
+    // Residents who opted in get an email and/or text about each status change, in the language they used.
+    afterChange: [async ({ doc, previousDoc, operation, req }) => {
+      if (operation !== 'update' || (doc.history?.length ?? 0) <= (previousDoc?.history?.length ?? 0)) return doc
+      const { notifyStatusChange } = await import('../lib/residentNotify')
+      await notifyStatusChange(req.payload, doc)
+      return doc
+    }],
   },
   access: {
     read: staffOnly,
@@ -200,6 +207,10 @@ export const ServiceRequests: CollectionConfig = {
     { name: 'contactEmail', type: 'email' },
     { name: 'contactPhone', type: 'text' },
     { name: 'contactPhoneDigits', type: 'text', index: true, admin: { hidden: true } },
+    { name: 'notifyEmail', type: 'checkbox', defaultValue: false, admin: { position: 'sidebar', description: 'Resident asked for email updates when the status changes.' } },
+    { name: 'notifySms', type: 'checkbox', defaultValue: false, admin: { position: 'sidebar', description: 'Resident asked for text updates when the status changes.' } },
+    { name: 'language', type: 'select', defaultValue: 'en', admin: { position: 'sidebar', description: 'Language for updates to the resident.' },
+      options: [{ label: 'English', value: 'en' }, { label: 'Español', value: 'es' }, { label: 'Kreyòl ayisyen', value: 'ht' }] },
     { name: 'photos', type: 'ui', admin: { components: { Field: '/components/admin/ConcernPhotos#ConcernPhotos' } } },
     { name: 'status', type: 'select', defaultValue: 'received', index: true, options: REQUEST_STATUSES.map((s) => ({ label: s.label, value: s.value })) },
     { name: 'statusNote', type: 'textarea', admin: { description: 'Public update, e.g. "Crew scheduled for Tuesday." Shown on the public request page and the resident\'s lookup, and recorded in the history. Never include personal details.' } },
@@ -234,11 +245,12 @@ export const Subscriptions: CollectionConfig = {
 
 export const Outbox: CollectionConfig = {
   slug: 'outbox',
-  admin: { group: 'Notifications', useAsTitle: 'subject', defaultColumns: ['subject', 'to', 'status', 'attempts', 'updatedAt'] },
+  admin: { group: 'Notifications', useAsTitle: 'subject', defaultColumns: ['subject', 'channel', 'to', 'status', 'attempts', 'updatedAt'] },
   access: { read: ({ req }) => hasRole(userOf(req), 'administrator'), create: nobody, update: nobody, delete: nobody },
   fields: [
     { name: 'dedupeKey', type: 'text', required: true, unique: true, index: true },
-    { name: 'to', type: 'email', required: true },
+    { name: 'channel', type: 'select', defaultValue: 'email', options: [{ label: 'Email', value: 'email' }, { label: 'Text message', value: 'sms' }] },
+    { name: 'to', type: 'text', required: true, admin: { description: 'Email address, or a phone number for text messages.' } },
     { name: 'cc', type: 'text', admin: { description: 'Comma-separated copy recipients.' } },
     { name: 'attachments', type: 'json', admin: { description: 'Concern photo ids (civic.concern_photos) attached when sent.' } },
     { name: 'subject', type: 'text', required: true },

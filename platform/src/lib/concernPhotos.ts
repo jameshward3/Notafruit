@@ -10,11 +10,11 @@ export const MAX_PHOTOS = 3
 export const MAX_PHOTO_BYTES = 10_000_000
 export type Photo = { bytes: Buffer; width: number; height: number }
 
-export async function processPhotos(files: File[]): Promise<{ ok: true; photos: Photo[] } | { ok: false; message: string }> {
-  if (files.length > MAX_PHOTOS) return { ok: false, message: `Attach at most ${MAX_PHOTOS} photos.` }
+export async function processPhotos(files: File[]): Promise<{ ok: true; photos: Photo[] } | { ok: false; message: string; code: 'photosTooMany' | 'photoTooBig' | 'photoUnreadable'; name?: string }> {
+  if (files.length > MAX_PHOTOS) return { ok: false, code: 'photosTooMany', message: `Attach at most ${MAX_PHOTOS} photos.` }
   const photos: Photo[] = []
   for (const f of files) {
-    if (f.size > MAX_PHOTO_BYTES) return { ok: false, message: `"${f.name}" is larger than 10 MB.` }
+    if (f.size > MAX_PHOTO_BYTES) return { ok: false, code: 'photoTooBig', name: f.name, message: `"${f.name}" is larger than 10 MB.` }
     try {
       // sharp drops all metadata unless asked to keep it; .rotate() applies EXIF orientation first.
       const { data, info } = await sharp(Buffer.from(await f.arrayBuffer()), { limitInputPixels: 50_000_000 })
@@ -22,7 +22,7 @@ export async function processPhotos(files: File[]): Promise<{ ok: true; photos: 
         .toBuffer({ resolveWithObject: true })
       photos.push({ bytes: data, width: info.width, height: info.height })
     } catch {
-      return { ok: false, message: `"${f.name}" is not a photo we can read. Use a JPEG, PNG or WebP image.` }
+      return { ok: false, code: 'photoUnreadable', name: f.name, message: `"${f.name}" is not a photo we can read. Use a JPEG, PNG or WebP image.` }
     }
   }
   return { ok: true, photos }

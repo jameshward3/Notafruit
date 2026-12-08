@@ -2,48 +2,50 @@
 /** Look up a 311 request by reference number (full details) or phone number (limited view). */
 import { useActionState } from 'react'
 import { lookupRequest, type LookupState } from '@/actions/lookup311'
-import { categoryLabel, statusLabel } from '@/lib/concernCategories'
+import { fmt } from '@/lib/strings'
+import { cat311, st311, type L311 } from '@/lib/strings311'
+import { fmtShortDate } from '@/lib/time'
 import { RequestHistory, whereLabel } from './Requests311'
 
-const date = (d: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(d))
-
-export function RequestLookup() {
+export function RequestLookup({ L, initialQuery }: { L: L311; initialQuery?: string }) {
+  const { s } = L
+  const date = (d: string) => fmtShortDate(d, L.lang)
   const [state, action, pending] = useActionState<LookupState, FormData>(lookupRequest, { status: 'idle' })
   return (
     <div>
-      <form action={action} className="field" aria-label="Check a request">
-        <label htmlFor="lookup-query">Reference number or phone number<span className="hint">A reference number shows the full request. A phone number lists requests filed with it, without details.</span></label>
+      <form action={action} className="field" aria-label={s.checkRequest}>
+        <label htmlFor="lookup-query">{s.lookupLabel}<span className="hint">{s.lookupHint}</span></label>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input id="lookup-query" name="query" type="text" required defaultValue={state.status === 'error' ? state.query : undefined} placeholder="OR-20261208-ABC234 or (973) 555-0100" style={{ flex: '1 1 240px' }} autoComplete="off" />
-          <button className="btn" type="submit" disabled={pending}>{pending ? 'Looking up…' : 'Check status'}</button>
+          <input id="lookup-query" name="query" type="text" required defaultValue={state.status === 'error' ? state.query : initialQuery} placeholder={s.lookupPlaceholder} style={{ flex: '1 1 240px' }} autoComplete="off" />
+          <button className="btn" type="submit" disabled={pending}>{pending ? s.lookingUp : s.checkStatus}</button>
         </div>
       </form>
       <div aria-live="polite">
         {state.status === 'error' && <div className="alert alert--warning" role="status"><div>{state.message}</div></div>}
         {state.status === 'reference' && (
-          <section className="panel" aria-label={`Request ${state.request.reference}`}>
-            <h3 style={{ marginTop: 0 }}>{state.request.reference}: {categoryLabel(state.request.category)}</h3>
+          <section className="panel" aria-label={state.request.reference}>
+            <h3 style={{ marginTop: 0 }}>{state.request.reference}: {cat311(s, state.request.category)}</h3>
             <dl className="facts facts--stacked">
-              <dt>Status</dt><dd>{statusLabel(state.request.status)}</dd>
-              <dt>Location</dt><dd>{state.request.locationText}</dd>
-              <dt>Area shown publicly</dt><dd>{whereLabel(state.request)}</dd>
-              <dt>Department</dt><dd>{state.request.department ?? 'Not assigned'}</dd>
-              <dt>Filed</dt><dd>{date(state.request.createdAt)}</dd>
-              {state.request.closedAt && <><dt>Closed</dt><dd>{date(state.request.closedAt)}</dd></>}
-              <dt>Description</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{state.request.description}</dd>
+              <dt>{s.status}</dt><dd>{st311(s, state.request.status)}</dd>
+              <dt>{s.location}</dt><dd>{state.request.locationText}</dd>
+              <dt>{s.areaPublic}</dt><dd>{whereLabel(state.request, L)}</dd>
+              <dt>{s.department}</dt><dd>{state.request.department ?? s.notAssigned}</dd>
+              <dt>{s.filed}</dt><dd>{date(state.request.createdAt)}</dd>
+              {state.request.closedAt && <><dt>{s.closed}</dt><dd>{date(state.request.closedAt)}</dd></>}
+              <dt>{s.description}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{state.request.description}</dd>
             </dl>
-            <h4>History</h4>
-            <RequestHistory history={state.request.history} />
+            <h4>{s.history}</h4>
+            <RequestHistory history={state.request.history} L={L} />
           </section>
         )}
         {state.status === 'phone' && (
-          <section className="panel" aria-label="Requests filed with this phone number">
-            <h3 style={{ marginTop: 0 }}>Requests filed with this phone number</h3>
+          <section className="panel" aria-label={s.phoneResults}>
+            <h3 style={{ marginTop: 0 }}>{s.phoneResults}</h3>
             <ul className="staff-list">{state.requests.map((r) => (
-              <li key={r.maskedReference + r.createdAt}><strong>{categoryLabel(r.category)}</strong> · {statusLabel(r.status)}
-                <div className="meta"><code>{r.maskedReference}</code> · filed {date(r.createdAt)}</div></li>
+              <li key={r.maskedReference + r.createdAt}><strong>{cat311(s, r.category)}</strong> · {st311(s, r.status)}
+                <div className="meta"><code>{r.maskedReference}</code> · {fmt(s.filedOn, { date: date(r.createdAt) })}</div></li>
             ))}</ul>
-            <p className="meta">For full details and history, enter the complete reference number from your confirmation.</p>
+            <p className="meta">{s.phoneFoot}</p>
           </section>
         )}
       </div>

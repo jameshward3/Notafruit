@@ -9,6 +9,7 @@ import * as migration_20261118_193345_city_pages_bids_directory from './20261118
 import * as migration_20261119_081047_budget_line_section from './20261119_081047_budget_line_section';
 import * as migration_20261208_004827_concern_routing from './20261208_004827_concern_routing';
 import * as migration_20261208_012940_portal_311 from './20261208_012940_portal_311';
+import * as migration_20261208_020116_resident_updates from './20261208_020116_resident_updates';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20261208_012940_portal_311.up,
     down: migration_20261208_012940_portal_311.down,
-    name: '20261208_012940_portal_311'
+    name: '20261208_012940_portal_311',
+  },
+  {
+    up: migration_20261208_020116_resident_updates.up,
+    down: migration_20261208_020116_resident_updates.down,
+    name: '20261208_020116_resident_updates'
   },
 ];

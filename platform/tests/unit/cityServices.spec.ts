@@ -21,6 +21,7 @@ describe('311 service status', () => {
   })
   it('applies holiday rules on the date', () => {
     expect(serviceStatus(settings, 'trash', '2026-12-25')).toMatchObject({ status: 'no_collection', reason: 'Christmas Day' })
+    expect(serviceStatus(settings, 'trash', '2026-12-25').reasonKey).toBeUndefined() // staff-entered holiday name, shown as entered
     expect(serviceStatus(settings, 'sweeping', '2026-12-25').status).toBe('suspended')
     expect(serviceStatus(settings, 'schools', '2026-12-25').status).toBe('closed')
   })
@@ -32,7 +33,7 @@ describe('311 service status', () => {
   })
   it('closes schools on weekends and outside the school year, and admits when it does not know', () => {
     expect(serviceStatus(settings, 'schools', '2026-12-12').status).toBe('closed') // Saturday
-    expect(serviceStatus(settings, 'schools', '2027-07-06').reason).toBe('Outside the school year')
+    expect(serviceStatus(settings, 'schools', '2027-07-06')).toMatchObject({ reason: 'Outside the school year', reasonKey: 'outside_year' })
     expect(serviceStatus({}, 'schools', '2026-12-08').status).toBe('unknown')
     expect(serviceStatus({}, 'sweeping', '2026-12-08').status).toBe('see_signs')
   })

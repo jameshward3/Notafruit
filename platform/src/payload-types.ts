@@ -1608,6 +1608,18 @@ export interface ServiceRequest {
   contactEmail?: string | null;
   contactPhone?: string | null;
   contactPhoneDigits?: string | null;
+  /**
+   * Resident asked for email updates when the status changes.
+   */
+  notifyEmail?: boolean | null;
+  /**
+   * Resident asked for text updates when the status changes.
+   */
+  notifySms?: boolean | null;
+  /**
+   * Language for updates to the resident.
+   */
+  language?: ('en' | 'es' | 'ht') | null;
   status?: ('received' | 'routed' | 'in_progress' | 'resolved' | 'closed') | null;
   /**
    * Public update, e.g. "Crew scheduled for Tuesday." Shown on the public request page and the resident's lookup, and recorded in the history. Never include personal details.
@@ -1661,6 +1673,10 @@ export interface Subscription {
 export interface Outbox {
   id: number;
   dedupeKey: string;
+  channel?: ('email' | 'sms') | null;
+  /**
+   * Email address, or a phone number for text messages.
+   */
   to: string;
   /**
    * Comma-separated copy recipients.
@@ -2711,6 +2727,9 @@ export interface ServiceRequestsSelect<T extends boolean = true> {
   contactEmail?: T;
   contactPhone?: T;
   contactPhoneDigits?: T;
+  notifyEmail?: T;
+  notifySms?: T;
+  language?: T;
   status?: T;
   statusNote?: T;
   history?:
@@ -2750,6 +2769,7 @@ export interface SubscriptionsSelect<T extends boolean = true> {
  */
 export interface OutboxSelect<T extends boolean = true> {
   dedupeKey?: T;
+  channel?: T;
   to?: T;
   cc?: T;
   attachments?: T;
