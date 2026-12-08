@@ -32,14 +32,16 @@ export async function publicationSweep(payload: Payload, now = new Date()) {
 }
 
 const MAX_ATTEMPTS = 5
-export async function deliverOutbox(payload: Payload, limit = 50) {
+/** Delivers due outbox rows; `onlyKey` limits it to one message (sent right away after a resident's submission). */
+export async function deliverOutbox(payload: Payload, limit = 50, onlyKey?: string) {
   // Atomically claim rows so two workers can never send the same message.
   const claimed = await q(payload,
     `UPDATE outbox SET status='sending', attempts = attempts + 1, updated_at = now()
       WHERE id IN (SELECT id FROM outbox WHERE status IN ('pending','failed') AND attempts < $1
                      AND (next_attempt_at IS NULL OR next_attempt_at <= now())
+                     AND ($3::text IS NULL OR dedupe_key = $3)
                    ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED)
-      RETURNING id, dedupe_key, "to", subject, text, attempts`, [MAX_ATTEMPTS, limit])
+      RETURNING id, dedupe_key, "to", cc, subject, text, attempts`, [MAX_ATTEMPTS, limit, onlyKey ?? null])
   let sent = 0, failed = 0, suppressed = 0
   for (const m of claimed) {
     const subId = /:sub:(\d+)$/.exec(m.dedupe_key)?.[1]
@@ -50,7 +52,7 @@ export async function deliverOutbox(payload: Payload, limit = 50) {
       }
     }
     try {
-      const r = await sendMail({ to: m.to, subject: m.subject, text: m.text })
+      const r = await sendMail({ to: m.to, cc: m.cc || undefined, subject: m.subject, text: m.text })
       await q(payload, `UPDATE outbox SET status='sent', provider_message_id=$2, sent_at=now(), last_error=NULL, updated_at=now() WHERE id=$1`, [m.id, r.messageId])
       sent++
     } catch (e) {

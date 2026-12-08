@@ -4,6 +4,7 @@ import { verificationField } from '../fields/workflow'
 import { adminOnly, hasRole, isAdmin, nobody, ROLE_LABELS, ROLES, staffOnly, userOf } from '../access/roles'
 
 import { proxyStrategy } from '../auth/proxyStrategy'
+import { CONCERN_CATEGORIES, WARDS } from '../lib/concernCategories'
 
 const authMode = process.env.AUTH_MODE ?? 'local'
 
@@ -178,13 +179,14 @@ export const ServiceRequests: CollectionConfig = {
   },
   fields: [
     { name: 'reference', type: 'text', required: true, unique: true, index: true },
-    { name: 'category', type: 'select', required: true, options: ['pothole', 'streetlight', 'trash', 'sidewalk', 'tree', 'other'].map((v) => ({ label: v, value: v })) },
+    { name: 'category', type: 'select', required: true, options: CONCERN_CATEGORIES.map((c) => ({ label: c.label, value: c.value })) },
     { name: 'description', type: 'textarea', required: true },
     { name: 'locationText', type: 'text', required: true },
     { name: 'contactName', type: 'text' },
     { name: 'contactEmail', type: 'email' },
     { name: 'contactPhone', type: 'text' },
     { name: 'status', type: 'select', defaultValue: 'received', options: ['received', 'routed', 'in_progress', 'resolved', 'closed'].map((v) => ({ label: v, value: v })) },
+    { name: 'ward', type: 'select', options: WARDS.map((v) => ({ label: v, value: v })) },
     { name: 'department', type: 'relationship', relationTo: 'departments' },
     { name: 'internalNotes', type: 'textarea' },
   ],
@@ -211,6 +213,7 @@ export const Outbox: CollectionConfig = {
   fields: [
     { name: 'dedupeKey', type: 'text', required: true, unique: true, index: true },
     { name: 'to', type: 'email', required: true },
+    { name: 'cc', type: 'text', admin: { description: 'Comma-separated copy recipients.' } },
     { name: 'subject', type: 'text', required: true },
     { name: 'text', type: 'textarea', required: true },
     { name: 'status', type: 'select', required: true, defaultValue: 'pending', index: true, options: ['pending', 'sending', 'sent', 'failed', 'suppressed'].map((v) => ({ label: v, value: v })) },

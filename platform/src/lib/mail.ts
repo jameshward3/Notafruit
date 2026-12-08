@@ -11,7 +11,7 @@ import nodemailer from 'nodemailer'
 
 export type SendResult = { messageId: string; provider: 'smtp' | 'capture' }
 
-export async function sendMail(m: { to: string; subject: string; text: string }): Promise<SendResult> {
+export async function sendMail(m: { to: string; cc?: string; subject: string; text: string }): Promise<SendResult> {
   const from = process.env.MAIL_FROM ?? 'City of Orange Township <no-reply@localhost>'
   const mode = process.env.MAIL_TRANSPORT ?? 'capture'
   if (mode === 'smtp') {

@@ -120,6 +120,41 @@ describe('concern intake', () => {
     await expect(payload.find({ collection: 'service-requests', overrideAccess: false })).rejects.toThrow()
     expect((await search(payload, 'pothole eastbound')).hits).toHaveLength(0)
   })
+
+  it('emails the department, cc-ing the ward council member and every at-large member', async () => {
+    const official = (data: object) => payload.create({ collection: 'officials', overrideAccess: true, data: data as any })
+    const pw = await payload.create({ collection: 'departments', overrideAccess: true, data: { name: 'Public Works', slug: 'public-works' } as any })
+    await official({ name: 'Pat Works', office: 'Director', category: 'department', department: pw.id, email: 'director-pw@example.test' })
+    await official({ name: 'Cleo Clerk', office: 'Municipal Clerk', category: 'clerk', sortOrder: 1, email: 'clerk@example.test' })
+    await official({ name: 'Sam South', office: 'South Ward Councilmember', category: 'council', ward: 'south', email: 'south@example.test' })
+    await official({ name: 'Nia North', office: 'North Ward Councilmember', category: 'council', ward: 'north', email: 'north@example.test' })
+    await official({ name: 'Al Large', office: 'Councilmember-At-Large', category: 'council', ward: 'at-large', email: 'al@example.test' })
+    await official({ name: 'Bo Large', office: 'Councilmember-At-Large', category: 'council', ward: 'at-large', email: 'bo@example.test' })
+    await official({ name: 'Pres Ident', office: 'Council President', category: 'council', email: 'president@example.test' }) // at-large seat, ward not listed
+
+    const r = await createConcern(payload, { category: 'pothole', description: 'Deep pothole by the bus stop', locationText: 'Scotland Rd at Central Ave', ward: 'south', contactEmail: 'resident@example.test' })
+    if (!r.ok) throw new Error('expected ok')
+    const [row] = (await payload.find({ collection: 'outbox', where: { dedupeKey: { equals: r.dedupeKey } }, overrideAccess: true })).docs
+    expect(row.to).toBe('director-pw@example.test')
+    expect(row.cc!.split(', ').sort()).toEqual(['al@example.test', 'bo@example.test', 'president@example.test', 'south@example.test'])
+    expect(row.text).toContain('resident@example.test')
+    const [req] = (await payload.find({ collection: 'service-requests', where: { reference: { equals: r.reference } }, overrideAccess: true })).docs
+    expect(req).toMatchObject({ ward: 'south', status: 'routed' })
+    expect(r.routedTo[0]).toBe('Public Works')
+
+    // Sent on its own, with the copy list intact.
+    expect(await deliverOutbox(payload, 1, r.dedupeKey)).toMatchObject({ sent: 1 })
+    const { readFile } = await import('node:fs/promises')
+    const captured = (await readFile('test-results/mail/outbox.jsonl', 'utf8')).trim().split('\n').map((l) => JSON.parse(l))
+    expect(captured.find((m) => m.subject.includes(r.reference))).toMatchObject({ to: 'director-pw@example.test', cc: row.cc })
+
+    // No department on file and ward unknown: the Clerk receives it and only the at-large members are copied.
+    const n = await createConcern(payload, { category: 'noise', description: 'Loud generator every night', locationText: 'Somewhere in town', ward: 'unsure' })
+    if (!n.ok) throw new Error('expected ok')
+    const [row2] = (await payload.find({ collection: 'outbox', where: { dedupeKey: { equals: n.dedupeKey } }, overrideAccess: true })).docs
+    expect(row2.to).toBe('clerk@example.test')
+    expect(row2.cc!.split(', ').sort()).toEqual(['al@example.test', 'bo@example.test', 'president@example.test'])
+  })
 })
 
 describe('rate limiting', () => {

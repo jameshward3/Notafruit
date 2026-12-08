@@ -1586,13 +1586,27 @@ export interface BusinessListing {
 export interface ServiceRequest {
   id: number;
   reference: string;
-  category: 'pothole' | 'streetlight' | 'trash' | 'sidewalk' | 'tree' | 'other';
+  category:
+    | 'pothole'
+    | 'streetlight'
+    | 'trash'
+    | 'dumping'
+    | 'sidewalk'
+    | 'tree'
+    | 'property'
+    | 'construction'
+    | 'health'
+    | 'animal'
+    | 'vehicle'
+    | 'noise'
+    | 'other';
   description: string;
   locationText: string;
   contactName?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
   status?: ('received' | 'routed' | 'in_progress' | 'resolved' | 'closed') | null;
+  ward?: ('north' | 'south' | 'east' | 'west') | null;
   department?: (number | null) | Department;
   internalNotes?: string | null;
   updatedAt: string;
@@ -1620,6 +1634,10 @@ export interface Outbox {
   id: number;
   dedupeKey: string;
   to: string;
+  /**
+   * Comma-separated copy recipients.
+   */
+  cc?: string | null;
   subject: string;
   text: string;
   status: 'pending' | 'sending' | 'sent' | 'failed' | 'suppressed';
@@ -2653,6 +2671,7 @@ export interface ServiceRequestsSelect<T extends boolean = true> {
   contactEmail?: T;
   contactPhone?: T;
   status?: T;
+  ward?: T;
   department?: T;
   internalNotes?: T;
   updatedAt?: T;
@@ -2678,6 +2697,7 @@ export interface SubscriptionsSelect<T extends boolean = true> {
 export interface OutboxSelect<T extends boolean = true> {
   dedupeKey?: T;
   to?: T;
+  cc?: T;
   subject?: T;
   text?: T;
   status?: T;

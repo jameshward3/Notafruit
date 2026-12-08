@@ -6,7 +6,7 @@ export default function Privacy() {
     <h2>What we collect</h2>
     <ul>
       <li><strong>Address lookups:</strong> sent to the configured address service to find coordinates, used once, and not stored. Raw addresses are not logged or sent to analytics.</li>
-      <li><strong>Concern reports:</strong> stored privately for City staff. Contact details are optional. Reports are never published or added to search.</li>
+      <li><strong>Concern reports:</strong> stored privately and emailed, with any contact details you give, to the responsible City department and to your ward and at-large council members. Contact details are optional. Reports are never published or added to search.</li>
       <li><strong>Email updates:</strong> only after you confirm. Every email includes an unsubscribe link. We never import or buy mailing lists.</li>
       <li><strong>Abuse prevention:</strong> forms are rate-limited using a one-way hash of your network address, kept for a short window.</li>
     </ul>

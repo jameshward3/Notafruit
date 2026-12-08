@@ -1,11 +1,12 @@
 'use server'
 import { headers } from 'next/headers'
 import { createConcern } from '@/lib/concerns'
+import { deliverOutbox } from '@/jobs/tasks'
 import { getClient } from '@/lib/payload'
 import { clientKey, rateLimit } from '@/lib/ratelimit'
 import { subscribe } from '@/lib/subscriptions'
 
-export type FormState = { status: 'idle' } | { status: 'error'; message: string; errors?: { field: string; message: string }[]; values?: Record<string, string> } | { status: 'ok'; message: string; reference?: string }
+export type FormState = { status: 'idle' } | { status: 'error'; message: string; errors?: { field: string; message: string }[]; values?: Record<string, string> } | { status: 'ok'; message: string; reference?: string; routedTo?: string[] }
 
 export async function subscribeAction(_p: FormState, form: FormData): Promise<FormState> {
   const payload = await getClient()
@@ -20,8 +21,11 @@ export async function concernAction(_p: FormState, form: FormData): Promise<Form
   const r = await createConcern(payload, Object.fromEntries(form.entries()))
   if (!r.ok) {
     // Echo back what the resident typed so nothing is lost (never echo the honeypot).
-    const values = Object.fromEntries(['category', 'locationText', 'description', 'contactName', 'contactEmail', 'contactPhone'].map((k) => [k, String(form.get(k) ?? '').slice(0, 4000)]))
+    const values = Object.fromEntries(['category', 'locationText', 'ward', 'description', 'contactName', 'contactEmail', 'contactPhone'].map((k) => [k, String(form.get(k) ?? '').slice(0, 4000)]))
     return { status: 'error', message: 'Please fix the highlighted fields.', errors: r.errors, values }
   }
-  return { status: 'ok', reference: r.reference, message: 'Your request was received and saved privately for City staff.' }
+  // Send now (the hosted site has no background worker); a failed send stays in the outbox for the worker to retry.
+  const sent = r.dedupeKey ? (await deliverOutbox(payload, 1, r.dedupeKey)).sent > 0 : false
+  return { status: 'ok', reference: r.reference, routedTo: r.routedTo,
+    message: sent ? 'Your report was emailed to:' : r.dedupeKey ? 'Your report was saved and is queued to be emailed to:' : 'Your report was saved for City staff.' }
 }

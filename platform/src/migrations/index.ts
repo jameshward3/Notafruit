@@ -7,6 +7,7 @@ import * as migration_20261118_124822_legislation_fiscal from './20261118_124822
 import * as migration_20261118_191817_media_object_key from './20261118_191817_media_object_key';
 import * as migration_20261118_193345_city_pages_bids_directory from './20261118_193345_city_pages_bids_directory';
 import * as migration_20261119_081047_budget_line_section from './20261119_081047_budget_line_section';
+import * as migration_20261208_004827_concern_routing from './20261208_004827_concern_routing';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261119_081047_budget_line_section.up,
     down: migration_20261119_081047_budget_line_section.down,
-    name: '20261119_081047_budget_line_section'
+    name: '20261119_081047_budget_line_section',
+  },
+  {
+    up: migration_20261208_004827_concern_routing.up,
+    down: migration_20261208_004827_concern_routing.down,
+    name: '20261208_004827_concern_routing'
   },
 ];
