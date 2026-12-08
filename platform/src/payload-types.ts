@@ -142,9 +142,11 @@ export interface Config {
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('en' | 'es' | 'ht') | ('en' | 'es' | 'ht')[];
   globals: {
+    'city-services': CityService;
     'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
+    'city-services': CityServicesSelect<false> | CityServicesSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: 'en' | 'es' | 'ht';
@@ -1605,9 +1607,35 @@ export interface ServiceRequest {
   contactName?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
+  contactPhoneDigits?: string | null;
   status?: ('received' | 'routed' | 'in_progress' | 'resolved' | 'closed') | null;
+  /**
+   * Public update, e.g. "Crew scheduled for Tuesday." Shown on the public request page and the resident's lookup, and recorded in the history. Never include personal details.
+   */
+  statusNote?: string | null;
+  /**
+   * Recorded automatically on every status change.
+   */
+  history?:
+    | {
+        status?: ('received' | 'routed' | 'in_progress' | 'resolved' | 'closed') | null;
+        at?: string | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  closedAt?: string | null;
   ward?: ('north' | 'south' | 'east' | 'west') | null;
   department?: (number | null) | Department;
+  /**
+   * Shown on the public 311 map and list. Block-level only (e.g. "100 block of Main Street"); empty shows the ward only.
+   */
+  publicLocation?: string | null;
+  /**
+   * Private. The public map rounds this to about one block.
+   */
+  lng?: number | null;
+  lat?: number | null;
   internalNotes?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1638,6 +1666,18 @@ export interface Outbox {
    * Comma-separated copy recipients.
    */
   cc?: string | null;
+  /**
+   * Concern photo ids (civic.concern_photos) attached when sent.
+   */
+  attachments?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   subject: string;
   text: string;
   status: 'pending' | 'sending' | 'sent' | 'failed' | 'suppressed';
@@ -2670,9 +2710,23 @@ export interface ServiceRequestsSelect<T extends boolean = true> {
   contactName?: T;
   contactEmail?: T;
   contactPhone?: T;
+  contactPhoneDigits?: T;
   status?: T;
+  statusNote?: T;
+  history?:
+    | T
+    | {
+        status?: T;
+        at?: T;
+        note?: T;
+        id?: T;
+      };
+  closedAt?: T;
   ward?: T;
   department?: T;
+  publicLocation?: T;
+  lng?: T;
+  lat?: T;
   internalNotes?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2698,6 +2752,7 @@ export interface OutboxSelect<T extends boolean = true> {
   dedupeKey?: T;
   to?: T;
   cc?: T;
+  attachments?: T;
   subject?: T;
   text?: T;
   status?: T;
@@ -2868,6 +2923,98 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Today's trash, alternate-side parking and school status on the 311 page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "city-services".
+ */
+export interface CityService {
+  id: number;
+  /**
+   * Leave off until the schedules below are confirmed with the departments.
+   */
+  published?: boolean | null;
+  trashSchedule?:
+    | {
+        /**
+         * e.g. "North Ward" or "Route A".
+         */
+        area: string;
+        /**
+         * e.g. "Monday & Thursday".
+         */
+        garbage?: string | null;
+        recycling?: string | null;
+        notes?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown under the schedule (set-out times, bulk pickup rules).
+   */
+  trashInfo?: string | null;
+  /**
+   * Days rules are normally in effect. Leave empty to show "follow posted signs".
+   */
+  sweepingDays?: ('sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat')[] | null;
+  sweepingInfo?: string | null;
+  /**
+   * First day of school.
+   */
+  schoolYearStart?: string | null;
+  /**
+   * Last day of school.
+   */
+  schoolYearEnd?: string | null;
+  /**
+   * e.g. where the district posts closings.
+   */
+  schoolsInfo?: string | null;
+  /**
+   * Applied automatically on the date.
+   */
+  holidays?:
+    | {
+        date: string;
+        name: string;
+        trash?: ('on_schedule' | 'delayed' | 'no_collection') | null;
+        sweeping?: ('in_effect' | 'suspended') | null;
+        schools?: ('open' | 'closed') | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Wins over holiday rules and regular schedules between its dates.
+   */
+  overrides?:
+    | {
+        service: 'trash' | 'sweeping' | 'schools';
+        status:
+          | 'on_schedule'
+          | 'delayed'
+          | 'no_collection'
+          | 'in_effect'
+          | 'not_scheduled'
+          | 'suspended'
+          | 'see_signs'
+          | 'open'
+          | 'closed'
+          | 'delayed_opening'
+          | 'early_dismissal'
+          | 'unknown';
+        from: string;
+        until: string;
+        /**
+         * e.g. "Snow emergency: collection resumes Thursday."
+         */
+        message?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
@@ -2884,6 +3031,51 @@ export interface PayloadJobsStat {
     | null;
   updatedAt?: string | null;
   createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "city-services_select".
+ */
+export interface CityServicesSelect<T extends boolean = true> {
+  published?: T;
+  trashSchedule?:
+    | T
+    | {
+        area?: T;
+        garbage?: T;
+        recycling?: T;
+        notes?: T;
+        id?: T;
+      };
+  trashInfo?: T;
+  sweepingDays?: T;
+  sweepingInfo?: T;
+  schoolYearStart?: T;
+  schoolYearEnd?: T;
+  schoolsInfo?: T;
+  holidays?:
+    | T
+    | {
+        date?: T;
+        name?: T;
+        trash?: T;
+        sweeping?: T;
+        schools?: T;
+        id?: T;
+      };
+  overrides?:
+    | T
+    | {
+        service?: T;
+        status?: T;
+        from?: T;
+        until?: T;
+        message?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

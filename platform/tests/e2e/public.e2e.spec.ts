@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 const PAGES = ['/', '/explore', '/projects', '/projects/sample-resurfacing-example-avenue', '/transparency/budget', '/government/meetings',
   '/government/meetings/sample-council-meeting-past', '/government/legislation', '/government/legislation/demo-ordinance-3-2026',
-  '/services', '/services/pay-a-bill', '/notices', '/calendar', '/search?q=ordinance', '/report-a-concern', '/accessibility']
+  '/services', '/services/pay-a-bill', '/notices', '/calendar', '/search?q=ordinance', '/report-a-concern', '/311', '/311/requests', '/accessibility']
 
 test.describe('accessibility (axe, WCAG 2.0/2.1/2.2 A+AA rules) @mobile', () => {
   for (const path of PAGES) {

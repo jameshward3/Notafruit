@@ -7,6 +7,7 @@ import type { CollectionSlug, Payload, TaskConfig } from 'payload'
 import { SEARCH_REGISTRY, WORKFLOW_COLLECTIONS } from '../fields/workflow'
 import { runImport } from '../lib/imports'
 import { sendMail } from '../lib/mail'
+import { photosForEmail } from '../lib/concernPhotos'
 import { indexDoc, isPubliclyVisible, removeDoc } from '../lib/search'
 import { q } from '../lib/db'
 import { checkLink } from '../lib/linkcheck'
@@ -41,7 +42,7 @@ export async function deliverOutbox(payload: Payload, limit = 50, onlyKey?: stri
                      AND (next_attempt_at IS NULL OR next_attempt_at <= now())
                      AND ($3::text IS NULL OR dedupe_key = $3)
                    ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED)
-      RETURNING id, dedupe_key, "to", cc, subject, text, attempts`, [MAX_ATTEMPTS, limit, onlyKey ?? null])
+      RETURNING id, dedupe_key, "to", cc, subject, text, attachments, attempts`, [MAX_ATTEMPTS, limit, onlyKey ?? null])
   let sent = 0, failed = 0, suppressed = 0
   for (const m of claimed) {
     const subId = /:sub:(\d+)$/.exec(m.dedupe_key)?.[1]
@@ -52,7 +53,8 @@ export async function deliverOutbox(payload: Payload, limit = 50, onlyKey?: stri
       }
     }
     try {
-      const r = await sendMail({ to: m.to, cc: m.cc || undefined, subject: m.subject, text: m.text })
+      const attachments = Array.isArray(m.attachments) && m.attachments.length ? await photosForEmail(payload, m.attachments.map(Number)) : undefined
+      const r = await sendMail({ to: m.to, cc: m.cc || undefined, subject: m.subject, text: m.text, attachments })
       await q(payload, `UPDATE outbox SET status='sent', provider_message_id=$2, sent_at=now(), last_error=NULL, updated_at=now() WHERE id=$1`, [m.id, r.messageId])
       sent++
     } catch (e) {

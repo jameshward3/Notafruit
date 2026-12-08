@@ -27,7 +27,7 @@ export default async function Home() {
   const TASKS = [
     { href: '/services/pay-a-bill', label: s.taskPay, icon: CreditCard },
     { href: '/services/permits-and-licenses', label: s.taskPermits, icon: FileText },
-    { href: '/report-a-concern', label: s.taskReport, icon: TriangleAlert },
+    { href: '/311', label: s.taskReport, icon: TriangleAlert },
     { href: '/services/trash-and-recycling', label: s.taskTrash, icon: Trash2 },
     { href: '/government/meetings', label: s.taskMeetings, icon: CalendarDays },
   ]

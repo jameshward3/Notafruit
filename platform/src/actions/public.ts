@@ -1,6 +1,7 @@
 'use server'
 import { headers } from 'next/headers'
 import { createConcern } from '@/lib/concerns'
+import { processPhotos } from '@/lib/concernPhotos'
 import { deliverOutbox } from '@/jobs/tasks'
 import { getClient } from '@/lib/payload'
 import { clientKey, rateLimit } from '@/lib/ratelimit'
@@ -18,7 +19,10 @@ export async function subscribeAction(_p: FormState, form: FormData): Promise<Fo
 export async function concernAction(_p: FormState, form: FormData): Promise<FormState> {
   const payload = await getClient()
   if (!(await rateLimit(payload, 'concern', clientKey(await headers()), Number(process.env.RATE_LIMIT_CONCERNS_PER_HOUR ?? 5), 3600)).allowed) return { status: 'error', message: 'Too many submissions from this connection. Please call City Hall.' }
-  const r = await createConcern(payload, Object.fromEntries(form.entries()))
+  const files = form.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0)
+  const photos = await processPhotos(files)
+  const fields = Object.fromEntries([...form.entries()].filter(([k]) => k !== 'photos'))
+  const r = photos.ok ? await createConcern(payload, fields, photos.photos) : { ok: false as const, errors: [{ field: 'photos', message: photos.message }] }
   if (!r.ok) {
     // Echo back what the resident typed so nothing is lost (never echo the honeypot).
     const values = Object.fromEntries(['category', 'locationText', 'ward', 'description', 'contactName', 'contactEmail', 'contactPhone'].map((k) => [k, String(form.get(k) ?? '').slice(0, 4000)]))

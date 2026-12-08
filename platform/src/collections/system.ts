@@ -4,7 +4,7 @@ import { verificationField } from '../fields/workflow'
 import { adminOnly, hasRole, isAdmin, nobody, ROLE_LABELS, ROLES, staffOnly, userOf } from '../access/roles'
 
 import { proxyStrategy } from '../auth/proxyStrategy'
-import { CONCERN_CATEGORIES, WARDS } from '../lib/concernCategories'
+import { CONCERN_CATEGORIES, OPEN_STATUSES, REQUEST_STATUSES, WARDS } from '../lib/concernCategories'
 
 const authMode = process.env.AUTH_MODE ?? 'local'
 
@@ -170,7 +170,21 @@ export const AuditEvents: CollectionConfig = {
 /** Private resident service requests. Never publicly readable; created only through /api/public/concerns. */
 export const ServiceRequests: CollectionConfig = {
   slug: 'service-requests',
-  admin: { group: 'Resident requests', useAsTitle: 'reference', defaultColumns: ['reference', 'category', 'status', 'createdAt'] },
+  admin: { group: 'Resident requests', useAsTitle: 'reference', defaultColumns: ['reference', 'category', 'ward', 'status', 'createdAt'] },
+  hooks: {
+    // Every status change (and every public update note) is recorded in the request's history.
+    beforeChange: [({ data, originalDoc, operation }) => {
+      if (operation !== 'update' || !originalDoc) return data
+      const status = data.status ?? originalDoc.status
+      const note = (data.statusNote ?? '').trim()
+      if (status !== originalDoc.status || (note && note !== (originalDoc.statusNote ?? '').trim())) {
+        data.history = [...(originalDoc.history ?? []).map(({ id: _id, ...h }: any) => h), { status, at: new Date().toISOString(), note: note || undefined }]
+      }
+      const open = OPEN_STATUSES.includes(status)
+      data.closedAt = open ? null : (originalDoc.closedAt ?? new Date().toISOString())
+      return data
+    }],
+  },
   access: {
     read: staffOnly,
     create: nobody,
@@ -185,9 +199,21 @@ export const ServiceRequests: CollectionConfig = {
     { name: 'contactName', type: 'text' },
     { name: 'contactEmail', type: 'email' },
     { name: 'contactPhone', type: 'text' },
-    { name: 'status', type: 'select', defaultValue: 'received', options: ['received', 'routed', 'in_progress', 'resolved', 'closed'].map((v) => ({ label: v, value: v })) },
-    { name: 'ward', type: 'select', options: WARDS.map((v) => ({ label: v, value: v })) },
+    { name: 'contactPhoneDigits', type: 'text', index: true, admin: { hidden: true } },
+    { name: 'photos', type: 'ui', admin: { components: { Field: '/components/admin/ConcernPhotos#ConcernPhotos' } } },
+    { name: 'status', type: 'select', defaultValue: 'received', index: true, options: REQUEST_STATUSES.map((s) => ({ label: s.label, value: s.value })) },
+    { name: 'statusNote', type: 'textarea', admin: { description: 'Public update, e.g. "Crew scheduled for Tuesday." Shown on the public request page and the resident\'s lookup, and recorded in the history. Never include personal details.' } },
+    { name: 'history', type: 'array', admin: { readOnly: true, description: 'Recorded automatically on every status change.' }, fields: [
+      { name: 'status', type: 'select', options: REQUEST_STATUSES.map((s) => ({ label: s.label, value: s.value })) },
+      { name: 'at', type: 'date', admin: { date: { pickerAppearance: 'dayAndTime' } } },
+      { name: 'note', type: 'textarea' },
+    ] },
+    { name: 'closedAt', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar' } },
+    { name: 'ward', type: 'select', index: true, options: WARDS.map((v) => ({ label: v, value: v })) },
     { name: 'department', type: 'relationship', relationTo: 'departments' },
+    { name: 'publicLocation', type: 'text', admin: { description: 'Shown on the public 311 map and list. Block-level only (e.g. "100 block of Main Street"); empty shows the ward only.' } },
+    { name: 'lng', type: 'number', admin: { readOnly: true, position: 'sidebar', description: 'Private. The public map rounds this to about one block.' } },
+    { name: 'lat', type: 'number', admin: { readOnly: true, position: 'sidebar' } },
     { name: 'internalNotes', type: 'textarea' },
   ],
 }
@@ -214,6 +240,7 @@ export const Outbox: CollectionConfig = {
     { name: 'dedupeKey', type: 'text', required: true, unique: true, index: true },
     { name: 'to', type: 'email', required: true },
     { name: 'cc', type: 'text', admin: { description: 'Comma-separated copy recipients.' } },
+    { name: 'attachments', type: 'json', admin: { description: 'Concern photo ids (civic.concern_photos) attached when sent.' } },
     { name: 'subject', type: 'text', required: true },
     { name: 'text', type: 'textarea', required: true },
     { name: 'status', type: 'select', required: true, defaultValue: 'pending', index: true, options: ['pending', 'sending', 'sent', 'failed', 'suppressed'].map((v) => ({ label: v, value: v })) },

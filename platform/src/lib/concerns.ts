@@ -5,6 +5,7 @@ import { exactAddress } from './address'
 import { CONCERN_CATEGORIES, isWard, wardName, WARDS, type ConcernCategory, type Ward } from './concernCategories'
 import { geocode } from './geocode'
 import { lookupWard } from './gis'
+import { savePhotos, type Photo } from './concernPhotos'
 
 const CATEGORY_VALUES = CONCERN_CATEGORIES.map((c) => c.value) as [ConcernCategory, ...ConcernCategory[]]
 
@@ -26,20 +27,40 @@ export function newReference(now = new Date()) {
   return `OR-${ymd}-${r}`
 }
 
+type Point = { lng: number; lat: number; label: string }
+
 /** Ward of the reported location: address lookup first, else the resident's choice, else null. */
-async function wardFor(payload: Payload, location: string, chosen: unknown): Promise<{ ward: Ward | null; how: string }> {
-  let pt: { lng: number; lat: number } | null = await exactAddress(payload, location)
+async function wardFor(payload: Payload, location: string, chosen: unknown): Promise<{ ward: Ward | null; how: string; pt: Point | null }> {
+  let pt: Point | null = await exactAddress(payload, location)
   if (!pt) {
     const g = await geocode(location)
-    if (g.status === 'ok' && !g.illustrative) pt = g
+    if (g.status === 'ok' && !g.illustrative) pt = { lng: g.lng, lat: g.lat, label: g.matched }
   }
   if (pt) {
     const w = await lookupWard(payload, pt.lng, pt.lat, { allowUnverified: true })
-    if ((w.status === 'ok' || w.status === 'unofficial') && isWard(w.ward)) return { ward: w.ward, how: 'from the location' }
+    if ((w.status === 'ok' || w.status === 'unofficial') && isWard(w.ward)) return { ward: w.ward, how: 'from the location', pt }
   }
-  if (isWard(chosen)) return { ward: chosen, how: 'as reported by the resident' }
-  return { ward: null, how: 'could not be determined' }
+  if (isWard(chosen)) return { ward: chosen, how: 'as reported by the resident', pt }
+  return { ward: null, how: 'could not be determined', pt }
 }
+
+/**
+ * Block-level public location: "300 block of Main Street" for a street address, an intersection
+ * as typed ("Main St & Day St"), otherwise null (the public sees the ward only). Never the house number.
+ */
+export function blockLabel(text: string): string | null {
+  const t = text.trim().replace(/\s+/g, ' ')
+  const addr = /^(\d+)[a-z]?(?:-\d+)?\s+([A-Za-z][A-Za-z .'-]{1,40}?)(?:,|$)/i.exec(t)
+  if (addr) {
+    const n = Number(addr[1])
+    return `${n < 100 ? '1–99' : Math.floor(n / 100) * 100} block of ${addr[2].trim()}`
+  }
+  if (/^[A-Za-z][A-Za-z .'-]{1,40}\s+(?:&|and|at|\/)\s+[A-Za-z][A-Za-z .'-]{1,40}$/i.test(t)) return t
+  return null
+}
+
+/** Last 10 digits of a phone number, for lookup. */
+export const phoneDigits = (p: string | undefined | null) => (p ?? '').replace(/\D/g, '').slice(-10)
 
 type Person = { name: string; office: string; email: string }
 export type ConcernRoute = Awaited<ReturnType<typeof routeConcern>>
@@ -77,29 +98,35 @@ export async function routeConcern(payload: Payload, category: ConcernCategory, 
   return { department: dept as { id: number; name: string } | undefined, to, cc, wardMember, atLarge }
 }
 
-/** Persists a private request, queues the routed email, and returns its real reference number. */
-export async function createConcern(payload: Payload, raw: unknown) {
+/** Persists a private request (and its photos), queues the routed email, and returns its real reference number. */
+export async function createConcern(payload: Payload, raw: unknown, photos: Photo[] = []) {
   const parsed = ConcernInput.safeParse(raw)
   if (!parsed.success) return { ok: false as const, errors: parsed.error.issues.map((i) => ({ field: String(i.path[0] ?? ''), message: i.message })) }
   const { website: _hp, ward: chosenWard, ...data } = parsed.data
-  const { ward, how } = await wardFor(payload, data.locationText, chosenWard)
+  const { ward, how, pt } = await wardFor(payload, data.locationText, chosenWard)
   const route = await routeConcern(payload, data.category, ward)
   const reference = newReference()
+  const status = route.to ? ('routed' as const) : ('received' as const)
+  const now = new Date().toISOString()
   await payload.create({
     collection: 'service-requests', overrideAccess: true,
-    data: { ...data, contactEmail: data.contactEmail || undefined, reference, ward: ward ?? undefined, department: route.department?.id,
-      status: route.to ? 'routed' : 'received' },
+    data: { ...data, contactEmail: data.contactEmail || undefined, contactPhoneDigits: phoneDigits(data.contactPhone) || undefined,
+      reference, ward: ward ?? undefined, department: route.department?.id, status,
+      publicLocation: blockLabel(data.locationText) ?? (pt ? blockLabel(pt.label) : null) ?? undefined, lng: pt?.lng, lat: pt?.lat,
+      history: [{ status: 'received' as const, at: now }, ...(status === 'routed' ? [{ status, at: now, note: route.department ? `Sent to ${route.department.name}.` : undefined }] : [])] },
   })
+  const photoIds = await savePhotos(payload, reference, photos)
   const [first, ...rest] = route.to ? [route.to, ...route.cc] : route.cc
   const dedupeKey = first ? `concern:${reference}` : undefined
   if (first) await payload.create({ collection: 'outbox', overrideAccess: true, data: {
     dedupeKey: dedupeKey!, to: first.email, cc: rest.map((p) => p.email).join(', ') || undefined, status: 'pending', attempts: 0,
-    ...concernEmail({ ...data, reference, ward, how }, route),
+    attachments: photoIds.length ? photoIds : undefined,
+    ...concernEmail({ ...data, reference, ward, how, photos: photoIds.length }, route),
   } })
   return { ok: true as const, reference, dedupeKey, routedTo: routedSummary(route, ward) }
 }
 
-function concernEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward'> & { reference: string; ward: Ward | null; how: string }, route: ConcernRoute) {
+function concernEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward'> & { reference: string; ward: Ward | null; how: string; photos: number }, route: ConcernRoute) {
   const label = CONCERN_CATEGORIES.find((x) => x.value === c.category)!.label
   const who = (p: Person) => `${p.name}, ${p.office} <${p.email}>`
   const site = process.env.PUBLIC_SITE_URL ?? 'http://localhost:3000'
@@ -117,6 +144,7 @@ function concernEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward'> & { referenc
       '',
       'Description:',
       c.description,
+      ...(c.photos ? ['', `Photos: ${c.photos} attached.`] : []),
       '',
       'Resident contact (optional, provided by the resident):',
       `  Name: ${c.contactName || 'not provided'}`,

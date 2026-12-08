@@ -480,3 +480,23 @@ dl.facts dt { font-weight: 700; } dl.facts dd { margin: 0; }
 .linkbtn { color: var(--link); text-decoration: underline; }
 th .sortbtn { font-weight: 700; min-height: 32px; }
 tr.is-highlight > * { background: var(--surface-warm); }
+
+/* ---------- Orange 311 ---------- */
+.section-tight { margin-top: var(--s7, 48px); }
+.status-board { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.status-card { border: 1px solid var(--divider); border-top: 6px solid var(--control-border); background: var(--white); padding: var(--s4) var(--s5); }
+.status-card h3 { margin: 0; font-size: var(--fs-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+.status-card p { margin: 4px 0 0; }
+.status-card__value { font-size: 1.6rem; font-weight: 800; color: var(--navy); }
+.status-card--ok { border-top-color: var(--success); }
+.status-card--warn { border-top-color: var(--warning); background: var(--warning-bg); }
+.status-card--stop { border-top-color: var(--error); background: var(--error-bg); }
+.cat-tiles { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.cat-tiles a { display: flex; align-items: center; gap: var(--s3); min-height: 64px; padding: var(--s3) var(--s4); border: 1px solid var(--divider); background: var(--white); color: var(--navy); font-weight: 650; text-decoration: none; height: 100%; }
+.cat-tiles a:hover { border-color: var(--navy); background: var(--surface-cool); }
+.cat-tiles svg { flex: none; color: var(--navy); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; }
+.filters .field { margin: 0; }
+@media (forced-colors: active) { .status-card { border-top-width: 6px; border-top-style: double; } }
+dl.facts--stacked { grid-template-columns: 1fr; gap: 2px; }
+dl.facts--stacked dd { margin-bottom: var(--s3); }

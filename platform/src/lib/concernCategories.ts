@@ -23,3 +23,15 @@ export const WARDS = ['north', 'south', 'east', 'west'] as const
 export type Ward = (typeof WARDS)[number]
 export const isWard = (w: unknown): w is Ward => WARDS.includes(w as Ward)
 export const wardName = (w: Ward) => `${w[0].toUpperCase()}${w.slice(1)} Ward`
+
+export const REQUEST_STATUSES = [
+  { value: 'received', label: 'Received', open: true },
+  { value: 'routed', label: 'Sent to department', open: true },
+  { value: 'in_progress', label: 'In progress', open: true },
+  { value: 'resolved', label: 'Resolved', open: false },
+  { value: 'closed', label: 'Closed', open: false },
+] as const
+export type RequestStatus = (typeof REQUEST_STATUSES)[number]['value']
+export const OPEN_STATUSES: RequestStatus[] = REQUEST_STATUSES.filter((s) => s.open).map((s) => s.value)
+export const statusLabel = (s: string) => REQUEST_STATUSES.find((x) => x.value === s)?.label ?? s
+export const categoryLabel = (c: string) => CONCERN_CATEGORIES.find((x) => x.value === c)?.label ?? c
