@@ -18,7 +18,7 @@ const outbox = async (ref: string) => (await payload.find({ collection: 'outbox'
 
 async function file(extra: object) {
   const email = `res${Math.random().toString(36).slice(2, 8)}@example.test`
-  const r = await createConcern(payload, { category: 'pothole', description: 'Deep pothole by the crosswalk', locationText: '120 Main Street', ward: 'north',
+  const r = await createConcern(payload, { category: 'pothole', d_size: 'large', description: 'Deep pothole by the crosswalk', locationText: '120 Main Street', ward: 'north',
     contactEmail: email, contactPhone: '973-555-0142', ...extra })
   if (!r.ok) throw new Error(JSON.stringify(r.errors))
   const [doc] = (await payload.find({ collection: 'service-requests', where: { reference: { equals: r.reference } }, overrideAccess: true })).docs as any[]
@@ -28,7 +28,7 @@ const setStatus = (id: number, data: object) => payload.update({ collection: 'se
 
 describe('resident status updates', () => {
   it('requires an email or phone for the updates the resident asks for', async () => {
-    const r = await createConcern(payload, { category: 'pothole', description: 'Deep pothole by the crosswalk', locationText: '120 Main Street', notifyEmail: 'on', notifySms: 'on' })
+    const r = await createConcern(payload, { category: 'pothole', d_size: 'large', description: 'Deep pothole by the crosswalk', locationText: '120 Main Street', notifyEmail: 'on', notifySms: 'on' })
     expect(r.ok).toBe(false)
     expect(!r.ok && r.errors.map((e) => e.field).sort()).toEqual(['notifyEmail', 'notifySms'])
   })

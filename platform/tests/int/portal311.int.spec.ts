@@ -17,7 +17,7 @@ beforeAll(async () => {
 const PHONE = '(973) 555-01' + String(Math.floor(Math.random() * 90) + 10)
 async function file() {
   const r = await createConcern(payload, {
-    category: 'property', description: 'Overgrown lot with broken fence, private detail here', locationText: '349 Fairview Avenue',
+    category: 'property', d_problem: 'overgrown', description: 'Overgrown lot with broken fence, private detail here', locationText: '349 Fairview Avenue',
     ward: 'east', contactName: 'Pat Resident', contactEmail: 'pat@example.test', contactPhone: PHONE,
   })
   if (!r.ok) throw new Error(JSON.stringify(r.errors))
@@ -81,7 +81,7 @@ describe('311 portal', () => {
     expect(await processPhotos(Array(4).fill(new File([new Uint8Array(withGps)], 'x.jpg')))).toMatchObject({ ok: false })
     expect(await processPhotos([new File([new Uint8Array([1, 2, 3])], 'notes.txt')])).toMatchObject({ ok: false })
 
-    const r = await createConcern(payload, { category: 'property', description: 'Photo test for attachments', locationText: 'Main St & Day St' }, p.photos)
+    const r = await createConcern(payload, { category: 'property', d_problem: 'overgrown', description: 'Photo test for attachments', locationText: 'Main St & Day St' }, p.photos)
     if (!r.ok) throw new Error('expected ok')
     // The resident's email links each photo with a signed URL; a forged or wrong-photo token does not verify.
     expect(r.photoUrls).toHaveLength(1)
@@ -106,12 +106,12 @@ describe('311 portal', () => {
   })
 
   it('a map pin sets the exact (private) point, goes in the email, and is rejected outside Orange', async () => {
-    const r = await createConcern(payload, { category: 'pothole', description: 'Pothole at the exact pin', locationText: 'Near the park entrance', pinLng: '-74.2321', pinLat: '40.7712' })
+    const r = await createConcern(payload, { category: 'pothole', d_size: 'large', description: 'Pothole at the exact pin', locationText: 'Near the park entrance', pinLng: '-74.2321', pinLat: '40.7712' })
     if (!r.ok) throw new Error(JSON.stringify(r.errors))
     const [d] = (await payload.find({ collection: 'service-requests', where: { reference: { equals: r.reference } }, overrideAccess: true })).docs as any[]
     expect([d.lng, d.lat]).toEqual([-74.2321, 40.7712])
     expect(r.email.body).toContain('mlat=40.771200&mlon=-74.232100')
-    const far = await createConcern(payload, { category: 'pothole', description: 'Pothole somewhere far away', locationText: 'Newark', pinLng: '-74.17', pinLat: '40.73' })
+    const far = await createConcern(payload, { category: 'pothole', d_size: 'large', description: 'Pothole somewhere far away', locationText: 'Newark', pinLng: '-74.17', pinLat: '40.73' })
     expect(far.ok).toBe(false)
   })
 
@@ -122,5 +122,36 @@ describe('311 portal', () => {
     expect(a.byCategory.find((r) => r.key === 'property')!.total).toBeGreaterThan(0)
     expect(a.byDepartment.find((r) => r.key === 'Code Enforcement Division')).toBeTruthy()
     expect(a.byMonth).toHaveLength(12)
+  })
+})
+
+describe('311 follow-up questions and code references', () => {
+  it('requires the first question for the problem type, stores the answers in English and puts them in the email', async () => {
+    const missing = await createConcern(payload, { category: 'trash', description: 'Nobody picked up on our block', locationText: 'Main St & Day St' })
+    expect(!missing.ok && missing.errors).toEqual([{ field: 'd_what', message: 'Please answer this question.' }])
+    const forged = await createConcern(payload, { category: 'trash', d_what: 'gold', description: 'Nobody picked up on our block', locationText: 'Main St & Day St' })
+    expect(forged.ok).toBe(false)
+    const r = await createConcern(payload, { category: 'trash', d_what: 'recycling', d_when: 'yesterday', description: 'Nobody picked up on our block', locationText: 'Main St & Day St' })
+    if (!r.ok) throw new Error(JSON.stringify(r.errors))
+    expect(r.email.body).toContain('What was not picked up? Recycling')
+    expect(r.email.body).toContain('When was it missed? Yesterday')
+    const [d] = (await payload.find({ collection: 'service-requests', where: { reference: { equals: r.reference } }, overrideAccess: true })).docs as any[]
+    expect(d.details.map(({ question, answer }: any) => ({ question, answer }))).toEqual([
+      { question: 'What was not picked up?', answer: 'Recycling' }, { question: 'When was it missed?', answer: 'Yesterday' }])
+  })
+
+  it('suggests the most specific staff-entered code reference, and none when nothing matches', async () => {
+    await payload.updateGlobal({ slug: 'city-services', overrideAccess: true, data: { codeReferences: [
+      { match: 'property', citation: 'TEST Chapter A, Property Maintenance', url: 'https://example.test/a' },
+      { match: 'property.problem.graffiti', citation: 'TEST Chapter B, Graffiti' },
+    ] } as any })
+    const g = await createConcern(payload, { category: 'property', d_problem: 'graffiti', description: 'Graffiti on the corner store wall', locationText: 'Main St & Day St' })
+    const o = await createConcern(payload, { category: 'property', d_problem: 'overgrown', description: 'Weeds taller than the fence', locationText: 'Main St & Day St' })
+    const n = await createConcern(payload, { category: 'noise', d_source: 'alarm', description: 'Car alarm all night long', locationText: 'Main St & Day St' })
+    if (!g.ok || !o.ok || !n.ok) throw new Error('expected ok')
+    expect(g.email.body).toContain('This may fall under TEST Chapter B, Graffiti.')
+    expect(o.email.body).toContain('This may fall under TEST Chapter A, Property Maintenance (https://example.test/a).')
+    expect(n.email.body).not.toContain('This may fall under')
+    await payload.updateGlobal({ slug: 'city-services', overrideAccess: true, data: { codeReferences: [] } as any })
   })
 })

@@ -204,6 +204,10 @@ export const ServiceRequests: CollectionConfig = {
     { name: 'reference', type: 'text', required: true, unique: true, index: true },
     { name: 'category', type: 'select', required: true, options: CONCERN_CATEGORIES.map((c) => ({ label: c.label, value: c.value })) },
     { name: 'description', type: 'textarea', required: true },
+    { name: 'details', type: 'array', admin: { readOnly: true, description: 'The resident\'s answers to the follow-up questions for this problem type.' }, fields: [
+      { name: 'question', type: 'text' }, { name: 'answer', type: 'text' },
+    ] },
+    { name: 'codeReference', type: 'text', admin: { readOnly: true, description: 'City code section the form suggested in the resident\'s email (from City Services → Code references).' } },
     { name: 'locationText', type: 'text', required: true },
     { name: 'contactName', type: 'text' },
     { name: 'contactEmail', type: 'email' },

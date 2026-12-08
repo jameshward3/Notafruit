@@ -113,7 +113,7 @@ describe('concern intake', () => {
   it('validates, persists privately, and returns a real reference', async () => {
     const bad = await createConcern(payload, { category: 'pothole', description: 'short', locationText: '' })
     expect(bad.ok).toBe(false)
-    const ok = await createConcern(payload, { category: 'pothole', description: 'Deep pothole in the eastbound lane', locationText: 'Main St near Day St', contactEmail: '' })
+    const ok = await createConcern(payload, { category: 'pothole', d_size: 'large', description: 'Deep pothole in the eastbound lane', locationText: 'Main St near Day St', contactEmail: '' })
     expect(ok.ok && ok.reference).toMatch(/^OR-\d{8}-[A-Z0-9]{6}$/)
     const stored = await payload.find({ collection: 'service-requests', where: { reference: { equals: (ok as any).reference } }, overrideAccess: true })
     expect(stored.docs).toHaveLength(1)
@@ -132,7 +132,7 @@ describe('concern intake', () => {
     await official({ name: 'Bo Large', office: 'Councilmember-At-Large', category: 'council', ward: 'at-large', email: 'bo@example.test' })
     await official({ name: 'Pres Ident', office: 'Council President', category: 'council', email: 'president@example.test' }) // at-large seat, ward not listed
 
-    const r = await createConcern(payload, { category: 'pothole', description: 'Deep pothole by the bus stop', locationText: 'Scotland Rd at Central Ave', ward: 'south', contactName: 'Rae Resident', contactEmail: 'resident@example.test' })
+    const r = await createConcern(payload, { category: 'pothole', d_size: 'large', description: 'Deep pothole by the bus stop', locationText: 'Scotland Rd at Central Ave', ward: 'south', contactName: 'Rae Resident', contactEmail: 'resident@example.test' })
     if (!r.ok) throw new Error('expected ok')
     // The resident sends it from their own email; the site prepares it and sends nothing to the City.
     expect(r.email.to).toEqual(['director-pw@example.test'])
@@ -146,7 +146,7 @@ describe('concern intake', () => {
     expect(r.routedTo[0]).toBe('Public Works')
 
     // No department on file and ward unknown: addressed to the Clerk, copying only the at-large members.
-    const n = await createConcern(payload, { category: 'noise', description: 'Loud generator every night', locationText: 'Somewhere in town', ward: 'unsure' })
+    const n = await createConcern(payload, { category: 'noise', d_source: 'other', description: 'Loud generator every night', locationText: 'Somewhere in town', ward: 'unsure' })
     if (!n.ok) throw new Error('expected ok')
     expect(n.email.to).toEqual(['clerk@example.test'])
     expect([...n.email.cc].sort()).toEqual(['al@example.test', 'bo@example.test', 'president@example.test'])

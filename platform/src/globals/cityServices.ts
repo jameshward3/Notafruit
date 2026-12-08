@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 import { hasRole, userOf } from '../access/roles'
 import { SERVICE_STATUSES } from '../lib/cityServices'
+import { CODE_MATCH_OPTIONS } from '../lib/concernQuestions'
 
 const dayOnly = { date: { pickerAppearance: 'dayOnly' as const, displayFormat: 'MMM d, yyyy' } }
 const opts = (values: readonly string[]) => SERVICE_STATUSES.filter((s) => values.includes(s.value)).map((s) => ({ label: s.label, value: s.value }))
@@ -60,5 +61,12 @@ export const CityServices: GlobalConfig = {
       ] },
       { name: 'message', type: 'text', admin: { description: 'e.g. "Snow emergency: collection resumes Thursday."' } },
     ] },
+    { name: 'codeReferences', type: 'array', labels: { singular: 'Code reference', plural: 'Code references (311 reports)' },
+      admin: { description: 'City code sections the report form suggests in the resident\'s email. A reference for a specific answer wins over one for the whole problem type. Enter citations exactly as published in the City code, with a link.' },
+      fields: [
+        { name: 'match', type: 'select', required: true, options: CODE_MATCH_OPTIONS, admin: { description: 'Problem type, or a specific answer to its first questions.' } },
+        { name: 'citation', type: 'text', required: true, admin: { description: 'e.g. "Chapter …, Property Maintenance, § …" exactly as published.' } },
+        { name: 'url', type: 'text', admin: { description: 'Link to the section in the published City code.' } },
+      ] },
   ],
 }

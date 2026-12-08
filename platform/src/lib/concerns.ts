@@ -6,6 +6,7 @@ import { CONCERN_CATEGORIES, isWard, wardName, WARDS, type ConcernCategory, type
 import { geocode } from './geocode'
 import { lookupWard } from './gis'
 import { photoUrl, savePhotos, type Photo } from './concernPhotos'
+import { codeReferenceFor, readAnswers, type CodeReference } from './concernQuestions'
 import { enqueueReceipt } from './residentNotify'
 
 const CATEGORY_VALUES = CONCERN_CATEGORIES.map((c) => c.value) as [ConcernCategory, ...ConcernCategory[]]
@@ -116,6 +117,11 @@ export async function routeConcern(payload: Payload, category: ConcernCategory, 
 export async function createConcern(payload: Payload, raw: unknown, photos: Photo[] = []) {
   const parsed = ConcernInput.safeParse(raw)
   if (!parsed.success) return { ok: false as const, errors: parsed.error.issues.map((i) => ({ field: String(i.path[0] ?? ''), message: i.message })) }
+  const answers = readAnswers(parsed.data.category, raw as Record<string, unknown>)
+  if (!answers.ok) return { ok: false as const, errors: [{ field: answers.field, message: 'Please answer this question.' }] }
+  const details = answers.lines
+  const services = (await payload.findGlobal({ slug: 'city-services', depth: 0 })) as { codeReferences?: CodeReference[] | null }
+  const code = codeReferenceFor(services.codeReferences, parsed.data.category, raw as Record<string, string>)
   const { website: _hp, ward: chosenWard, notifyEmail, notifySms, language, pinLng, pinLat, ...data } = parsed.data
   const pin = typeof pinLng === 'number' && typeof pinLat === 'number' ? { lng: pinLng, lat: pinLat, label: data.locationText } : null
   const { ward, pt } = await wardFor(payload, data.locationText, chosenWard, pin)
@@ -124,13 +130,14 @@ export async function createConcern(payload: Payload, raw: unknown, photos: Phot
   const now = new Date().toISOString()
   const notify = { notifyEmail: !!notifyEmail, notifySms: !!notifySms, language: language ?? 'en' }
   const photoIds = await savePhotos(payload, reference, photos)
-  const email = residentEmail({ ...data, reference, ward, pin, photoUrls: photoIds.map(photoUrl) }, route)
+  const email = residentEmail({ ...data, reference, ward, pin, details, code, photoUrls: photoIds.map(photoUrl) }, route)
   const addressee = route.department?.name ?? route.to?.office
   await payload.create({
     collection: 'service-requests', overrideAccess: true,
     data: { ...data, ...notify, contactEmail: data.contactEmail || undefined, contactPhoneDigits: phoneDigits(data.contactPhone) || undefined,
       reference, ward: ward ?? undefined, department: route.department?.id, status: 'received',
       publicLocation: blockLabel(data.locationText) ?? (pt ? blockLabel(pt.label) : null) ?? undefined, lng: pt?.lng, lat: pt?.lat,
+      details, codeReference: code?.citation,
       residentEmail: { to: email.to.join(', '), cc: email.cc.join(', '), subject: email.subject, body: email.body },
       history: [{ status: 'received' as const, at: now, note: addressee ? `Email to ${addressee} prepared for the resident to send.` : undefined }] },
   })
@@ -141,7 +148,7 @@ export async function createConcern(payload: Payload, raw: unknown, photos: Phot
 export type ResidentEmail = { to: string[]; cc: string[]; subject: string; body: string }
 
 /** The email as the resident sends it, in their own words, from their own account (English, for City staff). */
-export function residentEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward' | 'pinLng' | 'pinLat'> & { reference: string; ward: Ward | null; pin?: Point | null; photoUrls: string[] }, route: ConcernRoute): ResidentEmail {
+export function residentEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward' | 'pinLng' | 'pinLat'> & { reference: string; ward: Ward | null; pin?: Point | null; details?: { question: string; answer: string }[]; code?: CodeReference | null; photoUrls: string[] }, route: ConcernRoute): ResidentEmail {
   const label = CONCERN_CATEGORIES.find((x) => x.value === c.category)!.label
   const site = process.env.PUBLIC_SITE_URL ?? 'http://localhost:3000'
   const greeting = route.to ? `Dear ${route.department?.name ?? route.to.name},` : 'Hello,'
@@ -159,8 +166,10 @@ export function residentEmail(c: Omit<z.infer<typeof ConcernInput>, 'ward' | 'pi
       `Location: ${c.locationText}`,
       ...(c.pin ? [`Map pin: https://www.openstreetmap.org/?mlat=${c.pin.lat.toFixed(6)}&mlon=${c.pin.lng.toFixed(6)}#map=19/${c.pin.lat.toFixed(6)}/${c.pin.lng.toFixed(6)} (${c.pin.lat.toFixed(6)}, ${c.pin.lng.toFixed(6)})`] : []),
       ...(c.ward ? [`Ward: ${wardName(c.ward)}`] : []),
+      ...(c.details?.length ? ['', ...c.details.map((d) => `${d.question} ${d.answer}`)] : []),
       '',
       c.description,
+      ...(c.code ? ['', `This may fall under ${c.code.citation}${c.code.url ? ` (${c.code.url})` : ''}.`] : []),
       ...(c.photoUrls.length ? ['', `Photos (${c.photoUrls.length}):`, ...c.photoUrls] : []),
       '',
       ...(route.cc.length ? [route.wardMember.length && route.atLarge.length ? 'I am copying my ward council member and the at-large council members.'

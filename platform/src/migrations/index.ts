@@ -11,6 +11,7 @@ import * as migration_20261208_004827_concern_routing from './20261208_004827_co
 import * as migration_20261208_012940_portal_311 from './20261208_012940_portal_311';
 import * as migration_20261208_020116_resident_updates from './20261208_020116_resident_updates';
 import * as migration_20261208_023327_resident_sent_email from './20261208_023327_resident_sent_email';
+import * as migration_20261208_024436_report_questions from './20261208_024436_report_questions';
 
 export const migrations = [
   {
@@ -76,6 +77,11 @@ export const migrations = [
   {
     up: migration_20261208_023327_resident_sent_email.up,
     down: migration_20261208_023327_resident_sent_email.down,
-    name: '20261208_023327_resident_sent_email'
+    name: '20261208_023327_resident_sent_email',
+  },
+  {
+    up: migration_20261208_024436_report_questions.up,
+    down: migration_20261208_024436_report_questions.down,
+    name: '20261208_024436_report_questions'
   },
 ];

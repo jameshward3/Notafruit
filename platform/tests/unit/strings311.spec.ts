@@ -24,3 +24,22 @@ describe('311 strings', () => {
     for (const d of Object.values(DICTS_311)) expect(d.n_sms.length).toBeLessThan(200)
   })
 })
+
+import { CLOSER, QUESTION_LABELS, QUESTIONS, TRIAGE } from '@/lib/concernQuestions'
+describe('311 follow-up questions', () => {
+  for (const [lang, labels] of Object.entries(QUESTION_LABELS)) {
+    it(`${lang}: every question and option has a label`, () => {
+      for (const [cat, qs] of Object.entries(QUESTIONS)) for (const q of qs) {
+        expect(labels[`${cat}.${q.key}`], `${lang} ${cat}.${q.key}`).toBeTruthy()
+        for (const o of q.options ?? []) expect(labels[`${cat}.${q.key}.${o}`], `${lang} ${cat}.${q.key}.${o}`).toBeTruthy()
+      }
+    })
+  }
+  it('triage covers every problem type, and every "closer" hint names a real answer', () => {
+    expect(new Set(TRIAGE.flatMap((t) => t.options))).toEqual(new Set(Object.keys(QUESTIONS)))
+    for (const k of Object.keys(CLOSER)) {
+      const [cat, key, opt] = k.split('.')
+      expect((QUESTIONS as any)[cat].find((q: any) => q.key === key)?.options).toContain(opt)
+    }
+  })
+})

@@ -16,11 +16,11 @@ type Pin = { lng: number; lat: number }
 // Same box the server accepts: the City of Orange Township and its edges.
 const inOrange = (p: Pin) => p.lng >= -74.28 && p.lng <= -74.19 && p.lat >= 40.74 && p.lat <= 40.8
 
-export function LocationPicker({ s, defaultValue = '', defaultPin, error }: { s: Strings311; defaultValue?: string; defaultPin?: Pin | null; error?: string }) {
+export function LocationPicker({ s, defaultValue = '', defaultPin, error, visible = true }: { s: Strings311; defaultValue?: string; defaultPin?: Pin | null; error?: string; visible?: boolean }) {
   const listId = useId()
   const [value, setValue] = useState(defaultValue)
   const valueRef = useRef(value) // read by the map's handlers, which are created once
-  valueRef.current = value
+  useEffect(() => { valueRef.current = value }, [value])
   const [items, setItems] = useState<Suggestion[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
@@ -78,6 +78,9 @@ export function LocationPicker({ s, defaultValue = '', defaultPin, error }: { s:
     return () => { cancelled = true; map.current?.remove(); map.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- create the map once
   }, [])
+
+  // A map created while its step was hidden has no size: fit it when the step is shown.
+  useEffect(() => { if (visible) map.current?.resize() }, [visible])
 
   // Keep the marker on the pin.
   useEffect(() => {

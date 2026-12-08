@@ -1603,6 +1603,20 @@ export interface ServiceRequest {
     | 'noise'
     | 'other';
   description: string;
+  /**
+   * The resident's answers to the follow-up questions for this problem type.
+   */
+  details?:
+    | {
+        question?: string | null;
+        answer?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * City code section the form suggested in the resident's email (from City Services → Code references).
+   */
+  codeReference?: string | null;
   locationText: string;
   contactName?: string | null;
   contactEmail?: string | null;
@@ -2739,6 +2753,14 @@ export interface ServiceRequestsSelect<T extends boolean = true> {
   reference?: T;
   category?: T;
   description?: T;
+  details?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  codeReference?: T;
   locationText?: T;
   contactName?: T;
   contactEmail?: T;
@@ -3058,6 +3080,119 @@ export interface CityService {
         id?: string | null;
       }[]
     | null;
+  /**
+   * City code sections the report form suggests in the resident's email. A reference for a specific answer wins over one for the whole problem type. Enter citations exactly as published in the City code, with a link.
+   */
+  codeReferences?:
+    | {
+        /**
+         * Problem type, or a specific answer to its first questions.
+         */
+        match:
+          | 'pothole'
+          | 'pothole.size.small'
+          | 'pothole.size.medium'
+          | 'pothole.size.large'
+          | 'pothole.where.travel_lane'
+          | 'pothole.where.crosswalk'
+          | 'pothole.where.parking_lane'
+          | 'pothole.where.shoulder'
+          | 'streetlight'
+          | 'streetlight.problem.out'
+          | 'streetlight.problem.flickering'
+          | 'streetlight.problem.on_daytime'
+          | 'streetlight.problem.damaged_pole'
+          | 'trash'
+          | 'trash.what.garbage'
+          | 'trash.what.recycling'
+          | 'trash.what.bulk'
+          | 'trash.what.yard_waste'
+          | 'trash.when.today'
+          | 'trash.when.yesterday'
+          | 'trash.when.earlier'
+          | 'dumping'
+          | 'dumping.what.furniture'
+          | 'dumping.what.mattress'
+          | 'dumping.what.tires'
+          | 'dumping.what.debris'
+          | 'dumping.what.bags'
+          | 'dumping.what.other'
+          | 'dumping.where.sidewalk'
+          | 'dumping.where.street'
+          | 'dumping.where.vacant_lot'
+          | 'dumping.where.park'
+          | 'sidewalk'
+          | 'sidewalk.problem.cracked'
+          | 'sidewalk.problem.raised'
+          | 'sidewalk.problem.missing'
+          | 'sidewalk.problem.blocked'
+          | 'sidewalk.problem.snow_ice'
+          | 'tree'
+          | 'tree.problem.fallen'
+          | 'tree.problem.hanging_limb'
+          | 'tree.problem.dead'
+          | 'tree.problem.roots'
+          | 'tree.problem.blocking_sign'
+          | 'tree.blocking.road'
+          | 'tree.blocking.sidewalk'
+          | 'tree.blocking.no'
+          | 'property'
+          | 'property.problem.overgrown'
+          | 'property.problem.trash_yard'
+          | 'property.problem.vacant_open'
+          | 'property.problem.unsafe'
+          | 'property.problem.graffiti'
+          | 'property.occupied.occupied'
+          | 'property.occupied.vacant'
+          | 'property.occupied.unsure'
+          | 'construction'
+          | 'construction.what.building'
+          | 'construction.what.demolition'
+          | 'construction.what.roofing'
+          | 'construction.what.fence_deck'
+          | 'construction.what.other'
+          | 'construction.when.now'
+          | 'construction.when.recently'
+          | 'construction.when.after_hours'
+          | 'health'
+          | 'health.problem.rodents'
+          | 'health.problem.food_business'
+          | 'health.problem.sanitation'
+          | 'health.problem.standing_water'
+          | 'animal'
+          | 'animal.kind.dog'
+          | 'animal.kind.cat'
+          | 'animal.kind.wildlife'
+          | 'animal.kind.dead'
+          | 'animal.behavior.aggressive'
+          | 'animal.behavior.injured'
+          | 'animal.behavior.calm'
+          | 'vehicle'
+          | 'vehicle.problem.abandoned'
+          | 'vehicle.problem.blocking_driveway'
+          | 'vehicle.problem.illegal_parking'
+          | 'vehicle.problem.no_plates'
+          | 'noise'
+          | 'noise.source.music_party'
+          | 'noise.source.construction'
+          | 'noise.source.business'
+          | 'noise.source.alarm'
+          | 'noise.source.other'
+          | 'noise.when.now'
+          | 'noise.when.nights'
+          | 'noise.when.days'
+          | 'other';
+        /**
+         * e.g. "Chapter …, Property Maintenance, § …" exactly as published.
+         */
+        citation: string;
+        /**
+         * Link to the section in the published City code.
+         */
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3118,6 +3253,14 @@ export interface CityServicesSelect<T extends boolean = true> {
         from?: T;
         until?: T;
         message?: T;
+        id?: T;
+      };
+  codeReferences?:
+    | T
+    | {
+        match?: T;
+        citation?: T;
+        url?: T;
         id?: T;
       };
   updatedAt?: T;
