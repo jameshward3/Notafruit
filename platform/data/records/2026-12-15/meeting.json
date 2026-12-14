@@ -1,0 +1,701 @@
+{
+  "source": {
+    "title": "Municipal Clerk: December 15, 2026 Council meeting documents",
+    "owner": "Office of the Municipal Clerk, City of Orange Township",
+    "retrievedAt": "2026-12-14",
+    "notes": "Document list and links circulated by the Municipal Clerk (shared by the project owner, a Council member, as the Google Doc \"Dec 15th council\") while orangetwpnjcc.org was unavailable. Agendas and notice downloaded from the Clerk's Adobe Acrobat links on 2026-12-14 and archived with SHA-256 checksums in platform/data/records/2026-12-15/.",
+    "documents": {
+      "notice": {
+        "label": "Public notice — Special meeting (executive session)",
+        "url": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:780853d5-63ab-4695-b2fd-240fcd139872",
+        "file": "12.15.26-Special-Meeting-Public-Notice.pdf",
+        "sha256": "eee1234c0504e50e1af5c706d07e2b7d33cbe35a50b6b6eb17aeda0031dbea2f"
+      },
+      "special": {
+        "label": "Agenda — Special meeting",
+        "url": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:7a27f3b4-3be5-42a7-98bd-0f66da7019e1",
+        "file": "12.15.26-Special-Meeting-Agenda.pdf",
+        "sha256": "9ca660ff289d01594bb14b43ba6075558e53296bb530d9ebd22389f908179db9"
+      },
+      "conference": {
+        "label": "Agenda — Conference meeting",
+        "url": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:5fcc6a5c-3f00-4ecd-9fc1-7aa5b398ad84",
+        "file": "12.15.26-Conference-Agenda.pdf",
+        "sha256": "953e311754793723f53b869fde9bd73acd617fc3c88e375ccb8d09f4dd9641e1"
+      },
+      "regular": {
+        "label": "Agenda — Regular meeting",
+        "url": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:dee96041-f58a-44fb-9f93-39b9e32fe57a",
+        "file": "12.15.26-Regular-Meeting-Agenda.pdf",
+        "sha256": "45173a91093c2c59802fa27ba111c7906967fbea1b73d9571e7b12f66df35ae9"
+      }
+    }
+  },
+  "meetings": [
+    {
+      "key": "special",
+      "title": "City Council • Special meeting (executive session)",
+      "meetingType": "special",
+      "startsAt": "2026-12-15T23:00:00.000Z",
+      "location": "City Hall, 29 North Day Street, Orange, NJ",
+      "documents": [
+        "notice",
+        "special"
+      ],
+      "participation": "Special meeting to hold an executive (closed) session to discuss personnel matters. Formal action may be taken by the Council if necessary. Notice published on orangenj.gov on Tuesday, December 8, 2026, and posted on the Council website, the City Hall bulletin board, and with the Municipal Clerk.",
+      "discrepancies": [
+        "The December 15 Special Meeting agenda uses resolution number 573-2026, the same number as the December 1 executive-session resolution."
+      ],
+      "agenda": [
+        {
+          "number": "1",
+          "title": "Roll call"
+        },
+        {
+          "number": "2",
+          "title": "Sunshine Law statement",
+          "description": "Open Public Meetings Act notice requirements satisfied (notice published December 8, 2026)."
+        },
+        {
+          "number": "3",
+          "title": "Resolution",
+          "description": "A resolution to hold an Executive (Closed) Session. Purpose: to discuss personnel matters.",
+          "legislation": [
+            "Resolution 573-2026"
+          ]
+        },
+        {
+          "number": "4",
+          "title": "Motion to enter the executive (closed) session"
+        },
+        {
+          "number": "5",
+          "title": "Motion to reconvene"
+        },
+        {
+          "number": "6",
+          "title": "Adjournment"
+        }
+      ]
+    },
+    {
+      "key": "conference",
+      "title": "City Council • Conference meeting",
+      "meetingType": "work_session",
+      "startsAt": "2026-12-16T00:00:00.000Z",
+      "location": "City Hall, 29 North Day Street, Orange, NJ",
+      "documents": [
+        "conference"
+      ],
+      "discrepancies": [],
+      "participation": "Anyone wishing to discuss agenda or general items signs the Comments Sign-Up sheet and may speak for up to three (3) minutes.",
+      "agenda": [
+        {
+          "number": "1",
+          "title": "Roll call"
+        },
+        {
+          "number": "2",
+          "title": "Recognition of a moment of silence"
+        },
+        {
+          "number": "3",
+          "title": "Special notice",
+          "description": "Public comment sign-up; three-minute limit."
+        },
+        {
+          "number": "4",
+          "title": "Sunshine Law statement"
+        },
+        {
+          "number": "5",
+          "title": "Matters for discussion: Essex County update",
+          "description": "Reginald Bledsoe, Essex County Liaison."
+        },
+        {
+          "number": "6",
+          "title": "Matters for discussion: presentations",
+          "description": "Ordinance 65-2026; Department of Public Works, Marty Mayes.",
+          "legislation": [
+            "Ordinance 65-2026"
+          ]
+        },
+        {
+          "number": "7",
+          "title": "Legislation",
+          "description": "Council members may discuss any resolution or ordinance listed on the Regular Meeting agenda."
+        },
+        {
+          "number": "8",
+          "title": "Adjournment"
+        }
+      ]
+    },
+    {
+      "key": "regular",
+      "title": "City Council • Regular meeting",
+      "meetingType": "regular",
+      "startsAt": "2026-12-16T00:00:00.000Z",
+      "location": "City Hall, 29 North Day Street, Orange, NJ",
+      "documents": [
+        "regular"
+      ],
+      "discrepancies": [],
+      "participation": "Begins following the Conference Meeting. Members of the public may address the Council during Citizen Comments: sign the Comments Sign-Up sheet, approach the microphone when called, give your name and street address, and speak for one three-minute period. Visual aids are not permitted.",
+      "agenda": [
+        {
+          "number": "1",
+          "title": "Pledge of Allegiance and roll call"
+        },
+        {
+          "number": "2",
+          "title": "Sunshine Law statement"
+        },
+        {
+          "number": "3",
+          "title": "Approval of meeting minutes",
+          "description": "December 1, 2026 Conference and Regular Meeting minutes (Councilmember Quantavia L. Hilbert, Council Vice President Weldon M. Montague, III, and Councilmember Adrienne K. Wooten were absent and should abstain)."
+        },
+        {
+          "number": "4",
+          "title": "Reports",
+          "description": "Department revenue collection, November 2026: Clerk's Office $628.96; Community Service $28,333.00; Planning Department $77,248.00; Tax Assessor $40; Parking Meters, Public Works and Tax Collector — reports not submitted. OPRA: 136 requests received and 50 completed in November 2026."
+        },
+        {
+          "number": "5",
+          "title": "Communications and petitions",
+          "description": "None reported."
+        },
+        {
+          "number": "6",
+          "title": "Citizen comments on general issues and agenda items"
+        },
+        {
+          "number": "7",
+          "title": "Council comments"
+        },
+        {
+          "number": "8",
+          "title": "Ordinances — second reading / public hearing",
+          "legislation": [
+            "Ordinance 64-2026"
+          ]
+        },
+        {
+          "number": "9",
+          "title": "Ordinances — introduction / first reading",
+          "description": "Final reading scheduled for January 19, 2027.",
+          "legislation": [
+            "Ordinance 71-2026"
+          ]
+        },
+        {
+          "number": "10",
+          "title": "Consent agenda",
+          "description": "Resolutions 587-2026 through 623-2026, enacted by one motion unless a Council member asks to remove an item.",
+          "legislation": [
+            "Resolution 587-2026",
+            "Resolution 588-2026",
+            "Resolution 589-2026",
+            "Resolution 599-2026",
+            "Resolution 600-2026",
+            "Resolution 601-2026",
+            "Resolution 602-2026",
+            "Resolution 603-2026",
+            "Resolution 604-2026",
+            "Resolution 605-2026",
+            "Resolution 606-2026",
+            "Resolution 607-2026",
+            "Resolution 608-2026",
+            "Resolution 609-2026",
+            "Resolution 610-2026",
+            "Resolution 611-2026",
+            "Resolution 612-2026",
+            "Resolution 613-2026",
+            "Resolution 614-2026",
+            "Resolution 615-2026",
+            "Resolution 616-2026",
+            "Resolution 617-2026",
+            "Resolution 618-2026",
+            "Resolution 619-2026",
+            "Resolution 620-2026",
+            "Resolution 621-2026",
+            "Resolution 622-2026",
+            "Resolution 623-2026"
+          ]
+        },
+        {
+          "number": "11",
+          "title": "New business, walk-on ordinances, walk-on resolutions and other pending business"
+        },
+        {
+          "number": "12",
+          "title": "Old business — ordinances, second reading / public hearing",
+          "legislation": [
+            "Ordinance 50-2026",
+            "Ordinance 51-2026",
+            "Ordinance 52-2026",
+            "Ordinance 53-2026",
+            "Ordinance 54-2026"
+          ]
+        },
+        {
+          "number": "13",
+          "title": "Old business — ordinance introduction / first reading",
+          "legislation": [
+            "Ordinance 65-2026"
+          ]
+        },
+        {
+          "number": "14",
+          "title": "Old business — resolutions",
+          "legislation": [
+            "Resolution 564-2026",
+            "Resolution 565-2026",
+            "Resolution 577-2026"
+          ]
+        },
+        {
+          "number": "15",
+          "title": "Adjournment",
+          "description": "Next Conference and Regular Meeting: Tuesday, January 5, 2027, 7:00 p.m., Council Chambers, Fourth Floor, City Hall."
+        }
+      ]
+    }
+  ],
+  "legislation": [
+    {
+      "identifier": "Ordinance 64-2026",
+      "type": "ordinance",
+      "title": "An ordinance of the City of Orange Township, County of Essex, State of New Jersey, amending the Municipal Code of the City of Orange Township, Chapter 200 (“Vehicles and Traffic”), to revise the application and proof requirements for the issuance of residential parking permits, to establish annual, student, military, and temporary residential parking permits, to approve a standardized application therefor, and to provide that such permits shall be administered by the City of Orange Township Parking Utility.",
+      "meeting": "regular",
+      "stage": "Second reading / public hearing",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:897bc296-f88e-44a1-b879-0bdb79743ffc",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Ordinance 71-2026",
+      "type": "ordinance",
+      "title": "An ordinance to amend the Code of the City of Orange Township, Chapter 200, Section 200- 33, entitled “Schedule II: No Parking Certain Hours,” to revise parking restrictions on Nassau Street. (Sponsored by Councilmember Clifford R. Ross)",
+      "meeting": "regular",
+      "stage": "Introduction / first reading; final reading January 19, 2027 (per agenda)",
+      "sponsors": [
+        "Clifford R. Ross"
+      ],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:4bb0d807-4429-4350-a303-38a6ce5a94a5",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 587-2026",
+      "type": "resolution",
+      "title": "A resolution of the Municipal Council of the City of Orange Township, Essex County, New Jersey, ratifying and authorizing payment to a Plus Multimedia LLC for photography and video production services previously rendered to the City between January 6, 2026, and November 14, 2026, in the aggregate amount not to exceed $14,125.00.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:dd9e5d42-dbe2-471b-8d87-7300ce541ab0",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 588-2026",
+      "type": "resolution",
+      "title": "A resolution honoring the Life and Legacy of Eudora Lee Pullin (Sponsored by Councilmember-At-Large Adrienne Wooten, Councilmember Kerry Coley and the Orange Municipal Council)",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [
+        "Adrienne K. Wooten",
+        "Kerry J. Coley",
+        "Orange Municipal Council"
+      ],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:a5b7b9dd-93c3-4305-90cf-775a1c6880bb",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 589-2026",
+      "type": "resolution",
+      "title": "A resolution of The Municipal Council of the City of Orange Township honoring the Life and Legacy of the Honorable Gayle Chaneyfield Jenkins (March 21, 1959 – November 17, 2026) and extending deepest condolences to her family (Sponsored by Councilmember-at- Large Adrienne Wooten and the Orange Municipal Council)",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [
+        "Adrienne K. Wooten",
+        "Orange Municipal Council"
+      ],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:6ff626fc-671e-4eea-b088-7ac71f72cd2a",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 599-2026",
+      "type": "resolution",
+      "title": "A resolution authorizing the refund of a demolition bond loan overpayment by the New Jersey Department of Community Affairs, P.O. Box 802, Trenton, New Jersey 08625, in the amount of thirty-three thousand eight hundred dollars ($33,800.00).",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:d0225fcb-4352-422e-a064-7bd403c0e401",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 600-2026",
+      "type": "resolution",
+      "title": "A resolution of the Municipal Council of the City of Orange Township, County of Essex, State of New Jersey, recognizing Saturday, December 19, 2026, as Wreaths Across America Day. (Sponsored by: Councilmember-at-Large Adrienne Wooten and the Orange Municipal Council)",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [
+        "Adrienne K. Wooten",
+        "Orange Municipal Council"
+      ],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:ced6e31b-22cb-439c-93ea-299f77a9987b",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 601-2026",
+      "type": "resolution",
+      "title": "A resolution honoring the Orange High School Tornadoes football team, Head Coach Dr. Akil Boucaud, and the coaching staff on the occasion of the annual football banquet. (Sponsored by Councilmember-at-Large Adrienne Wooten and the Orange Municipal Council)",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [
+        "Adrienne K. Wooten",
+        "Orange Municipal Council"
+      ],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:baa3d7f4-3b12-4b21-9e15-496d6b129052",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 602-2026",
+      "type": "resolution",
+      "title": "A resolution of the Municipal Council of the City of Orange Township, County of Essex, State of New Jersey, recognizing December 2026 as National Impaired Driving Prevention Month. (Sponsored by Councilmember-at-Large Adrienne Wooten and the Orange Municipal Council)",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [
+        "Adrienne K. Wooten",
+        "Orange Municipal Council"
+      ],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:662e4cea-125f-4f7a-ae4c-c62cf28c9cde",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 603-2026",
+      "type": "resolution",
+      "title": "A resolution of the Municipal Council of the City of Orange Township honoring the recipients of the 2024 University of Orange HONDOC Awards and thanking the University of Orange for its work in the community. (Submitted by Councilmember-at-Large Adrienne Wooten and the Orange Municipal Council)",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [
+        "Adrienne K. Wooten",
+        "Orange Municipal Council"
+      ],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:07dcf5c1-0913-4f44-a00a-beaf38559439",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 604-2026",
+      "type": "resolution",
+      "title": "A resolution for the transfer of appropriations.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:1518d517-8abf-48b3-bc5c-f43170e51051",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 605-2026",
+      "type": "resolution",
+      "title": "A resolution authorizing the cancellation of stale dated checks.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:79364e4b-de51-4efa-924c-5772624267d1",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 606-2026",
+      "type": "resolution",
+      "title": "Resolution to cancel 2026 parking utility fund budget appropriation balances.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:b1a18503-112e-4e30-8485-3804ddb553a6",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 607-2026",
+      "type": "resolution",
+      "title": "A resolution to cancel 2026 current fund budget special emergency appropriation balances.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:0760faa0-9e32-4721-ad2b-14d0f3e3c882",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 608-2026",
+      "type": "resolution",
+      "title": "Resolution of the City of Orange Township, in the County of Essex, State of New Jersey declaring an emergency and authorizing the waiver of the 20 day effective period for an $870,000 special emergency ordinance authorizing the City to fund contractually required severance liabilities resulting from the layoff or retirement of employees in the City.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:38c2a4d8-6100-479c-8878-8dabef0af5b2",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 609-2026",
+      "type": "resolution",
+      "title": "Resolution of the City of Orange Township, in the County of Essex, State of New Jersey providing for the issuance of special emergency notes in an amount not to exceed $870,000 to fund contractually required severance liabilities resulting from the layoff or retirement of employees in the City.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:c27a0693-8d80-4713-86cf-dd2afe0b89ff",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 610-2026",
+      "type": "resolution",
+      "title": "A resolution authorizing the cancellation of 2025 4th quarter real estate taxes due to forfeiture of property to the United States Government.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:71966cac-8c50-4fd2-91bb-674273cd9bab",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 611-2026",
+      "type": "resolution",
+      "title": "A resolution rejecting the bid for automotive parts.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:2e2e8236-d4fc-4c83-9d1b-64ac223d392e",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 612-2026",
+      "type": "resolution",
+      "title": "A resolution awarding a contract to Associated Humane Societies, 124 Evergreen Avenue, Newark, New Jersey 07114, in the amount of $153,600.00, to provide animal shelter and other veterinary services for the City of Orange Township for the period of January 1, 2027, to December 31, 2027.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:65a680ef-5359-43cd-8833-b37fc9d30d94",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 613-2026",
+      "type": "resolution",
+      "title": "Resolution authorizing the City of Orange Township Police Department to participate in the defense logistics agency, law enforcement support office, 1033 program to enable the City of Orange Police Department to request and acquire excess department of defense equipment.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:6a1aadd1-364e-4e85-87e4-1d2f97973594",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 614-2026",
+      "type": "resolution",
+      "title": "Resolution approving and authorizing the execution of a second amendment to purchase and sale agreement between the city and Symrec Orange JV LLC, related to the property identified on the city tax map as block 3601, lots 1, 33, 34, 35, 36, 37 and 38",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:b73a83da-1b05-4d88-a8eb-952e3d8f76ff",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 615-2026",
+      "type": "resolution",
+      "title": "A resolution awarding a contract to Newark Asphalt Corp., Foot of Passaic Street, Newark, New Jersey 07104, for supplying asphalt pavement and stone dust for one (1) year commencing January 1, 2027 through December 31, 2027 in the amount not to exceed $30,000.00.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:5cca5c8b-aa48-4f54-be70-db5dd74528c2",
+      "discrepancies": [
+        "The agenda prints this number as \"615-2062\"."
+      ]
+    },
+    {
+      "identifier": "Resolution 616-2026",
+      "type": "resolution",
+      "title": "A resolution authorizing the awarding of a contract to Shauger Property Services, Inc., 429 Dodd Street, east orange, new jersey 07017 for the “on call” snow plowing services commencing January 1, 2027 through December 31, 2027 in an amount not to exceed $60,000.00.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:9a78c633-6de9-4c94-92d7-373db32e98eb",
+      "discrepancies": [
+        "The agenda prints this number as \"616-2062\"."
+      ]
+    },
+    {
+      "identifier": "Resolution 617-2026",
+      "type": "resolution",
+      "title": "a resolution awarding a contract to kc’s car wash, 360 Thomas Blvd, Orange, New Jersey 07050 for car washing services to all city owned vehicles for one (1) year commencing January 1, 2027 through December 31, 2027 in the amount not to exceed $25,000.00",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:3629740d-ed71-4d9e-8743-e42921ab0d59",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 618-2026",
+      "type": "resolution",
+      "title": "a resolution authorizing the purchase of mineral rock salt for the department of public works through Essex County Co-Operative Purchasing #23-223 for the winter season January 1, 2027 through December 31, 20267 from Morton Salt, 444 West Lake Street, Suite 3000, Chicago, Illinois 60606 in the amount not to exceed $65,000.00 over the term of the agreement.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:6c3ff1a5-cc95-49b0-bbb5-3540077ac44f",
+      "discrepancies": [
+        "The agenda prints this number as \"618-206\" and the term end as \"December 31, 20267\"."
+      ]
+    },
+    {
+      "identifier": "Resolution 619-2026",
+      "type": "resolution",
+      "title": "A resolution authorizing the acceptance of community development block grant funds for the program year 2026",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:2ce7a840-ac12-4ac4-b451-23da2634c22b",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 620-2026",
+      "type": "resolution",
+      "title": "A resolution rejecting the bids for the 2026 “On Call” emergency repair water, sanitary and storm sewer.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:91770ceb-1c97-4b55-8251-63790530f7fe",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 621-2026",
+      "type": "resolution",
+      "title": "A resolution authorizing an addendum to resolution #73-2026wo to increase the contract with Barnwell House of tires for additional purchasing of various models and sizes of tires for automotive light truck and medium fleet vehicles in the amount not to exceed $3,000.00",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:177c3d30-1aeb-4058-85c6-58d81b3d0ff9",
+      "discrepancies": [
+        "The agenda cites \"resolution #73-2026wo\"."
+      ]
+    },
+    {
+      "identifier": "Resolution 622-2026",
+      "type": "resolution",
+      "title": "A resolution authorizing the City of Orange Township to submit certain project applications for inclusion within the County of Essex Community Development block grant application for the year 2027.",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:7d0d0f05-6c8f-4c30-9820-f8c9889e40a9",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 623-2026",
+      "type": "resolution",
+      "title": "A resolution approving the bill list for council meeting vote on December 15, 2026 dated December 9, 2026 and approving checks issued by the Finance Department in accordance with Ordinance 2-95 (Grand Total: $5,984,446.71).",
+      "meeting": "regular",
+      "stage": "Consent agenda (adopted by one motion unless removed for discussion)",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:9332ef30-0801-4b4e-b66d-916d06295668",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Ordinance 50-2026",
+      "type": "bond_ordinance",
+      "title": "Bond Ordinance providing for the issuance of Redevelopment Area Bonds to finance infrastructure and offsite improvements to a redevelopment project located at 76 Cleveland Street and 69 North Essex Avenue, in the City of Orange Township, in the County of Essex, State of New Jersey (the “City”); appropriating $250,000 therefore and authorizing the issuance of $250,000 bonds or notes of the City to finance the costs thereof.",
+      "meeting": "regular",
+      "stage": "Old business (postponed): second reading / public hearing",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:66115082-ac61-4f2c-aea6-5c42a3ac8876",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Ordinance 51-2026",
+      "type": "bond_ordinance",
+      "title": "Bond Ordinance providing for the issuance of Redevelopment Area Bonds to finance infrastructure and offsite improvements to a redevelopment project located at 407-415 Highland Avenue, in the City of Orange Township, in the County of Essex, State of New Jersey (the “City”); appropriating $250,000 therefore and authorizing the issuance of $250,000 bonds or notes of the City to finance the costs thereof.",
+      "meeting": "regular",
+      "stage": "Old business (postponed): second reading / public hearing",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:8f659898-230c-4a06-8d7c-13e9da0994b2",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Ordinance 52-2026",
+      "type": "bond_ordinance",
+      "title": "Bond Ordinance providing for the issuance of Redevelopment Area Bonds to finance infrastructure and offsite improvements to a redevelopment project located at 416, 410, 406, 394 and 386 Highland Avenue, in the City of Orange Township, in the County of Essex, State of New Jersey (the “City”); appropriating $300,000 therefore and authorizing the issuance of $300,000 bonds or notes of the City to finance the costs thereof.",
+      "meeting": "regular",
+      "stage": "Old business (postponed): second reading / public hearing",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:ef552365-e492-4901-969f-c66957347a10",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Ordinance 53-2026",
+      "type": "bond_ordinance",
+      "title": "Bond Ordinance providing for the issuance of Redevelopment Area Bonds to finance infrastructure and offsite improvements to a redevelopment project located at 100 Main Street, in the City of Orange Township, in the County of Essex, State of New Jersey (the “City”); appropriating $100,000 therefore and authorizing the issuance of $100,000 bonds or notes of the City to finance the costs thereof.",
+      "meeting": "regular",
+      "stage": "Old business (postponed): second reading / public hearing",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:53afa8b1-72be-4744-955f-de1d8ab54e00",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Ordinance 54-2026",
+      "type": "ordinance",
+      "title": "Ordinance of the City of Orange Township to approve a tax exemption for a twenty-three (23) year period, and authorizing the execution of a financial agreement between the City and Rakhee Enterprise Urban Renewal LLC. AMENDED",
+      "meeting": "regular",
+      "stage": "Old business (postponed): second reading / public hearing",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:f0732cdf-c65e-4eb8-b559-11e2ad29e637",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Ordinance 65-2026",
+      "type": "ordinance",
+      "title": "An ordinance of the Municipal Council of the City of Orange Township, Essex County, New Jersey pursuant to N.J.S.A. 40A:12-13, authorizing the conveyance of an Air Easement, above the City’s public right-of-way along South Jefferson Street to Nassau Crossing LLC in order to facilitate construction of residential development project located at Block 6003, Lots 9, 10, 21, 22, 23, 24, 25 and 26 and Block 6004, Lots 1 and 2.",
+      "meeting": "regular",
+      "stage": "Old business (postponed): introduction / first reading",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:9fe53d77-74cb-4455-a200-2f613a5eea47",
+      "discrepancies": [
+        "Agenda prints \"Final Reading January 5, 2026\" (as on December 1)."
+      ]
+    },
+    {
+      "identifier": "Resolution 564-2026",
+      "type": "resolution",
+      "title": "A resolution designating Urban Renewal 751 Vose Avenue, LLC as the redeveloper for the property located at 751 Vose Avenue identified on the City tax map as Block 7004, Lot 4 and approving and authorizing the assignment of the existing Redevelopment Agreement with 751 Vose Avenue Urban Renewal, LLC for the redevelopment of the property.",
+      "meeting": "regular",
+      "stage": "Old business (postponed): resolution",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:576c6dab-0e0b-4f85-95aa-37a78f0c1f8d",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 565-2026",
+      "type": "resolution",
+      "title": "A resolution of the City of Orange Township, County of Essex, State of New Jersey authorizing and approving the assignment of that certain financial agreement between the City of Orange Township and 751 Vose Avenue Urban Renewal, LLC and authorizing and approving the assignment and assumption of Financial Agreement by and between 751 Vose avenue Urban Renewal, LLC and Urban Renewal 751 Vose Avenue, identified as Block 7004, Lot 4",
+      "meeting": "regular",
+      "stage": "Old business (postponed): resolution",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:3ab7c7ae-9153-4fe0-9899-c18b979a334f",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 577-2026",
+      "type": "resolution",
+      "title": "An Omnibus Resolution authorizing application for eligible federal, state, county and private grants in 2027.",
+      "meeting": "regular",
+      "stage": "Old business (postponed): resolution",
+      "sponsors": [],
+      "documentUrl": "https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:9809ca88-da1d-4bb7-844e-2819f2a3eb69",
+      "discrepancies": []
+    },
+    {
+      "identifier": "Resolution 573-2026",
+      "type": "resolution",
+      "title": "A resolution to hold an Executive (Closed) Session PURPOSE: To discuss Personnel Matters",
+      "meeting": "special",
+      "stage": "Special meeting: executive (closed) session — purpose: personnel matters",
+      "sponsors": [],
+      "documentUrl": null,
+      "discrepancies": [
+        "The December 15 Special Meeting agenda uses resolution number 573-2026, the same number as the December 1 executive-session resolution."
+      ]
+    }
+  ]
+}
