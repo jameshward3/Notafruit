@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ExternalLink, FileText } from 'lucide-react'
-import { docFileHref, docHref, viewable } from '@/lib/docs'
+import { adobeFileHref, docFileHref, docHref, viewable } from '@/lib/docs'
 import { t, type Locale, type Strings } from '@/lib/strings'
 import { fmtShortDate } from '@/lib/time'
 
@@ -23,7 +23,7 @@ export function DocumentList({ docs, title, s, locale = 'en', inline = false }: 
       <ul className="doclist">
         {docs.map((d, i) => {
           const inSite = viewable(d.url)
-          const file = inSite && isPdf(d.url) ? docFileHref(d.url) : null
+          const file = inSite && isPdf(d.url) ? docFileHref(d.url) : adobeFileHref(d.url)
           return (
             <li key={d.id ?? i}>
               {inSite

@@ -26,19 +26,42 @@ export function councilDocUrl(url: string): string | null {
   } catch { return null }
 }
 
-/** An archived record served by this site (/records/…pdf), else null. */
-export function localRecordPath(url: string): string | null {
-  return /^\/records\/[A-Za-z0-9._/-]+\.pdf$/.test(url) && !url.includes('..') ? url : null
+/**
+ * A Council document shared by the Municipal Clerk as an Adobe Acrobat link
+ * (https://acrobat.adobe.com/id/urn:aaid:sc:<region>:<uuid>), normalized, else null.
+ * Shown in the page through /documents/adobe, which streams the PDF from this origin.
+ */
+export function adobeShareUrl(url: string): string | null {
+  const m = /^https:\/\/acrobat\.adobe\.com\/id\/urn:aaid:sc:([A-Z0-9]{2,10}):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(url.trim())
+  return m ? `https://acrobat.adobe.com/id/urn:aaid:sc:${m[1]}:${m[2]}` : null
+}
+
+/** Same-origin file URL for an Adobe-shared Council document, else null. */
+export const adobeFileHref = (url: string) => { const a = adobeShareUrl(url); return a ? `/documents/adobe?u=${encodeURIComponent(a)}` : null }
+
+/**
+ * The share page embeds a short-lived signed download link on Adobe's file store. Only that
+ * host pattern is accepted, so the proxy cannot be pointed anywhere else.
+ */
+export async function adobeDownloadUrl(share: string): Promise<string | null> {
+  try {
+    const res = await fetch(share, { redirect: 'follow', signal: AbortSignal.timeout(20_000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OrangePlatformPrototype/0.1; document viewer)' } })
+    if (!res.ok) return null
+    const html = await res.text()
+    const raw = html.match(/"(https:\/\/acp-aep-cs-blobstore-prod-[a-z0-9-]+\.adobe\.io\/[^"\s]+)"/)?.[1]
+    if (!raw) return null
+    const u = new URL(raw.replace(/\\u0026/g, '&'))
+    return u.protocol === 'https:' && /^acp-aep-cs-blobstore-prod-[a-z0-9-]+\.adobe\.io$/.test(u.hostname) ? u.toString() : null
+  } catch { return null }
 }
 
 /** True when the in-site viewer can show this document. */
-export const viewable = (url: string) => !!(orangenjDocId(url) || councilDocUrl(url) || localRecordPath(url))
+export const viewable = (url: string) => !!(orangenjDocId(url) || councilDocUrl(url))
 
 const slug = (label?: string) => (label ?? '').normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
 
 /** In-site viewer path for a City document, else the URL unchanged. */
 export function docHref(url: string, label?: string): string {
-  if (localRecordPath(url)) return url
   const id = orangenjDocId(url)
   if (id) return `/documents/orangenj/${id}${slug(label) ? `/${slug(label)}` : ''}`
   const c = councilDocUrl(url)
@@ -48,8 +71,6 @@ export function docHref(url: string, label?: string): string {
 
 /** Same-origin file URL for the viewer frame, or null when the document is not viewable here. */
 export function docFileHref(url: string): string | null {
-  const local = localRecordPath(url)
-  if (local) return local
   const id = orangenjDocId(url)
   if (id) return `/documents/orangenj/file/${id}`
   const c = councilDocUrl(url)
