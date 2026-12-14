@@ -13,7 +13,7 @@ const isPdf = (u: string) => /\.pdf($|\?)/i.test(u) || /DocumentCenter\/View\//i
  * Original documents with provenance. City files open in the in-site viewer, and PDFs can be
  * previewed right here (the frame loads only when opened). Machine-extracted text is labeled unofficial.
  */
-export function DocumentList({ docs, title, s, locale = 'en' }: { docs: Doc[]; title?: string; s?: Strings; locale?: Locale }) {
+export function DocumentList({ docs, title, s, locale = 'en', inline = false }: { docs: Doc[]; title?: string; s?: Strings; locale?: Locale; inline?: boolean }) {
   if (!docs?.length) return null
   const L = s ?? t('en')
   const heading = title ?? L.originalDocuments
@@ -31,7 +31,16 @@ export function DocumentList({ docs, title, s, locale = 'en' }: { docs: Doc[]; t
                 : <a href={d.url} rel="noopener"><FileText size={18} aria-hidden="true" /> {d.label}</a>}{' '}
               <span className="meta">({isPdf(d.url) ? 'PDF, ' : /\.docx?$/i.test(d.url) ? 'Word, ' : ''}{host(d.url)}{!inSite && <ExternalLink size={12} aria-label={L.opensOfficial} />}{inSite && <> · <a href={d.url} rel="noopener">original</a></>})</span>
               {d.checksumSha256 && <div className="meta tabular">{L.archivedCopy.replace('{h}', d.checksumSha256.slice(0, 16)).replace('{d}', d.retrievedAt ? fmtShortDate(d.retrievedAt, locale) : '—')}</div>}
-              {file && (
+              {file && inline && (
+                <figure className="pdfviewer">
+                  <figcaption className="meta">{L.pdfViewerNote}{' '}
+                    <a href={file} target="_blank" rel="noopener">{L.openPdf}<span className="sr-only"> ({d.label})</span></a>{' · '}
+                    <a href={file} download>{L.downloadPdf}<span className="sr-only"> ({d.label})</span></a>
+                  </figcaption>
+                  <iframe src={file} title={L.pdfViewer.replace('{label}', d.label)} loading="lazy" />
+                </figure>
+              )}
+              {file && !inline && (
                 <details className="doclist__preview">
                   <summary>Preview here</summary>
                   <iframe src={file} title={d.label} loading="lazy" />

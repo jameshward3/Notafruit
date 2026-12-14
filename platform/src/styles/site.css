@@ -471,6 +471,10 @@ dl.facts dt { font-weight: 700; } dl.facts dd { margin: 0; }
 .dept[open] summary { border-bottom: 1px solid var(--divider); }
 .dept .table-wrap { margin: 0; }
 .doclist__preview summary { cursor: pointer; min-height: 32px; color: var(--link); }
+/* Windowed PDF viewer on legislation pages: visible by default, full width, labeled frame. */
+.pdfviewer { margin: 8px 0 0; }
+.pdfviewer iframe { display: block; width: 100%; height: min(80vh, 1000px); border: 1px solid var(--control-border); background: var(--surface-cool); }
+.pdfviewer figcaption { margin-bottom: 8px; }
 .doclist__preview iframe { display: block; width: 100%; height: min(75vh, 900px); border: 1px solid var(--divider); margin-top: 8px; }
 .video { margin: 0 0 var(--s5); }
 .video__frame { position: relative; aspect-ratio: 16 / 9; background: #000; }

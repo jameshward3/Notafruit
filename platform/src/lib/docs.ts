@@ -26,13 +26,19 @@ export function councilDocUrl(url: string): string | null {
   } catch { return null }
 }
 
+/** An archived record served by this site (/records/…pdf), else null. */
+export function localRecordPath(url: string): string | null {
+  return /^\/records\/[A-Za-z0-9._/-]+\.pdf$/.test(url) && !url.includes('..') ? url : null
+}
+
 /** True when the in-site viewer can show this document. */
-export const viewable = (url: string) => !!(orangenjDocId(url) || councilDocUrl(url))
+export const viewable = (url: string) => !!(orangenjDocId(url) || councilDocUrl(url) || localRecordPath(url))
 
 const slug = (label?: string) => (label ?? '').normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
 
 /** In-site viewer path for a City document, else the URL unchanged. */
 export function docHref(url: string, label?: string): string {
+  if (localRecordPath(url)) return url
   const id = orangenjDocId(url)
   if (id) return `/documents/orangenj/${id}${slug(label) ? `/${slug(label)}` : ''}`
   const c = councilDocUrl(url)
@@ -42,6 +48,8 @@ export function docHref(url: string, label?: string): string {
 
 /** Same-origin file URL for the viewer frame, or null when the document is not viewable here. */
 export function docFileHref(url: string): string | null {
+  const local = localRecordPath(url)
+  if (local) return local
   const id = orangenjDocId(url)
   if (id) return `/documents/orangenj/file/${id}`
   const c = councilDocUrl(url)

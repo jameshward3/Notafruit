@@ -39,7 +39,7 @@ export default async function LegislationDetail({ params }: { params: Promise<{ 
               {v.original?.url && <p><a href={v.original.url}>Original document</a></p>}
             </section>
           ))}
-          <DocumentList docs={l.documents ?? []} title={L.originalDocuments} s={L} locale={locale} />
+          <DocumentList docs={l.documents ?? []} title={L.originalDocuments} s={L} locale={locale} inline />
           <h2>{L.votes}</h2>
           {votes.length === 0 ? <p>{L.noVotes}</p> : votes.map((v) => (
             <div key={v.id} className="table-wrap" style={{ marginBottom: 16 }}><table>
